@@ -217,3 +217,6 @@ $("btnTimerReset").onclick = () => {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(e => console.warn("SW:", e.message));
 }
+
+const titleLink = document.querySelector(".app-title");
+if (titleLink) titleLink.onclick = (e) => { e.preventDefault(); state.compareMode = false; navigate("study"); };

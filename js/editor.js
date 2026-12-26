@@ -112,7 +112,11 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
     btn.onmousedown = e => e.preventDefault();
     btn.onclick = () => {
       $("sermonEditor").focus();
-      document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
+      let val = btn.dataset.val || null;
+      if (btn.dataset.cmd === "formatBlock" && (document.queryCommandValue("formatBlock") || "").toUpperCase() === val) {
+        val = "P";
+      }
+      document.execCommand(btn.dataset.cmd, false, val);
       saveCurrentSermon();
       updateToolbarStates();
     };
