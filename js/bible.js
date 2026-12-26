@@ -56,7 +56,7 @@ async function getOpenGntChapter(bookId, chapter) {
   const bookCacheKey = "ognt_book_v1_" + bookId;
   let bookData = JSON.parse(localStorage.getItem(bookCacheKey) || "null");
   if (!bookData) {
-    const res = await fetch("https://raw." + "https://githubusercontent.com" + fileCode + "-morphgnt.txt");
+    const res = await fetch("https://raw.githubusercontent.com/morphgnt/sblgnt/master/" + fileCode + "-morphgnt.txt");
     if (!res.ok) return { 1: "Connect to the internet once to load OpenGNT." };
     const raw = await res.text();
     bookData = {};
