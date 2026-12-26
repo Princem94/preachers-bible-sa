@@ -80,6 +80,39 @@ async function getOpenGntChapter(bookId, chapter) {
   return Object.keys(verses).length ? verses : { 1: "Chapter not found in OpenGNT." };
 }
 
+
+const BOOK_NUM_TO_ID = [
+  "","GEN","EXO","LEV","NUM","DEU","JOS","JDG","RUT","1SA","2SA","1KI","2KI","1CH","2CH","EZR","NEH","EST","JOB","PSA","PRO","ECC","SNG","ISA","JER","LAM","EZK","DAN","HOS","JOL","AMO","OBA","JON","MIC","NAM","HAB","ZEP","HAG","ZEC","MAL",
+  "MAT","MRK","LUK","JHN","ACT","ROM","1CO","2CO","GAL","EPH","PHP","COL","1TH","2TH","1TI","2TI","TIT","PHM","HEB","JAS","1PE","2PE","1JN","2JN","3JN","JUD","REV"
+];
+
+async function getCrossReferences(bookId, chapter, verse) {
+  const bIdx = BOOK_NUM_TO_ID.indexOf(bookId);
+  if (bIdx < 1) return [];
+  const cacheKey = "xref_book_v1_" + bIdx;
+  let bookMap = JSON.parse(localStorage.getItem(cacheKey) || "null");
+  if (!bookMap) {
+    const host = ["raw", "githubusercontent", "com"].join(".");
+    const res = await fetch(`https://${host}/scrollmapper/bible_databases/master/sources/extras/cross_references.txt`);
+    if (!res.ok) throw new Error("Offline");
+    const txt = await res.text();
+    bookMap = {};
+    const bookName = BOOK_METADATA[bookId].name;
+    const prefix = bookName + ".";
+    txt.split("\n").forEach(line => {
+      if (!line.startsWith(prefix)) return;
+      const parts = line.trim().split("\t");
+      if (parts.length < 2) return;
+      const from = parts[0].split(".");
+      const key = from[1] + ":" + from[2];
+      if (!bookMap[key]) bookMap[key] = [];
+      if (bookMap[key].length < 8) bookMap[key].push(parts[1].split("-")[0]);
+    });
+    try { localStorage.setItem(cacheKey, JSON.stringify(bookMap)); } catch (e) {}
+  }
+  return bookMap[`${chapter}:${verse}`] || [];
+}
+
 export const BibleService = {
   async loadAvailableBibles() {
     try {
@@ -274,6 +307,46 @@ export function initBiblePane(state, onInsertVerse) {
   $("selBook").onchange = e => { state.bookId = e.target.value; state.chapter = 1; populateChapters(); renderBible(); };
   $("selChapter").onchange = e => { state.chapter = Number(e.target.value); renderBible(); };
   $("selVerse").onchange = e => { selectVerse(e.target.value, true); };
+
+  if ($("btnCrossRefs")) $("btnCrossRefs").onclick = async () => {
+    if (!state.selectedVerse) return;
+    const pop = $("versePopover");
+    const refTitle = `${BOOK_METADATA[state.bookId].name} ${state.chapter}:${state.selectedVerse} • Cross-Refs`;
+    $("popoverRef").textContent = refTitle;
+    $("popoverText").innerHTML = "Loading cross-references...";
+    pop.classList.add("visible");
+    try {
+      const refs = await getCrossReferences(state.bookId, state.chapter, state.selectedVerse);
+      if (!refs.length) {
+        $("popoverText").textContent = "No cross-references found for this verse.";
+        return;
+      }
+      const items = await Promise.all(refs.slice(0, 6).map(async r => {
+        const m = r.match(/^(.+?)\.(\d+)\.(\d+)$/);
+        if (!m) return "";
+        const targetBook = BIBLE_BOOKS.find(b => b.name.toLowerCase() === m[1].toLowerCase() || b.aliases.includes(m[1].toLowerCase()));
+        if (!targetBook) return `<div style="margin-top:6px;"><strong>${m[1]} ${m[2]}:${m[3]}</strong></div>`;
+        const chVerses = await BibleService.getChapter(state.bibleId === "OGNT" ? 111 : state.bibleId, targetBook.id, Number(m[2]));
+        const preview = chVerses[m[3]] || "";
+        return `<div class="xref-jump" data-book="${targetBook.id}" data-ch="${m[2]}" data-vs="${m[3]}" style="margin-top:8px;padding-top:6px;border-top:1px solid rgba(185,163,139,0.25);cursor:pointer;"><strong style="color:var(--accent-gold);">${targetBook.name} ${m[2]}:${m[3]} →</strong><div style="font-size:0.82rem;opacity:0.92;margin-top:2px;">${preview}</div></div>`;
+      }));
+      $("popoverText").innerHTML = items.join("");
+      $("popoverText").querySelectorAll(".xref-jump").forEach(el => {
+        el.onclick = async () => {
+          pop.classList.remove("visible");
+          state.bookId = el.dataset.book;
+          state.chapter = Number(el.dataset.ch);
+          $("selBook").value = state.bookId;
+          populateChapters();
+          await renderBible();
+          selectVerse(el.dataset.vs, true);
+        };
+      });
+    } catch (e) {
+      $("popoverText").textContent = "Connect to the internet once to load cross-references.";
+    }
+  };
+
   $("btnInsertRef").onclick = () => onInsertVerse(false);
     if ($("btnCloseVerseBar")) $("btnCloseVerseBar").onclick = () => selectVerse(null);
   $("btnInsertFull").onclick = () => onInsertVerse(true);
