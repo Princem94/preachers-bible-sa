@@ -129,6 +129,7 @@ export function initBiblePane(state, onInsertVerse) {
       : `${bookName} ${state.chapter}${vSuffix} • ${primaryAbbr}`;
   }
 
+  if ($("btnCloseVerseBar") && !$("btnCloseVerseBar").dataset.bound) { $("btnCloseVerseBar").dataset.bound = "1"; $("btnCloseVerseBar").addEventListener("click", () => selectVerse(null)); }
   function selectVerse(verseNum, scroll = false) {
     state.selectedVerse = verseNum ? String(verseNum) : null;
     if ($("selVerse")) $("selVerse").value = state.selectedVerse || "";
