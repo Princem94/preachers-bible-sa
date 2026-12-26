@@ -91,3 +91,11 @@ body.preaching-mode .keep-format-bar, body.preaching-mode .keep-bottom-strip { d
 .timer-controls { display: flex; align-items: center; gap: 6px; }
 .timer-controls select, .timer-controls button { padding: 4px 8px; font-size: 0.8rem; background: rgba(185, 163, 139, 0.16); color: #f7f4f0; border-color: rgba(185, 163, 139, 0.4); }
 .timer-controls button.primary { background: var(--accent-gold); color: #2C1F33; font-weight: 700; }
+
+#pickerDrawer #selTranslation,
+#pickerDrawer #selCompareTranslation {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 155px;
+  text-overflow: ellipsis;
+}
