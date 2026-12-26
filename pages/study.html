@@ -1,10 +1,10 @@
 <main class="workspace" id="workspace">
   <section class="pane bible-pane" id="biblePane">
     <div class="pill-bar">
-      <div style="display:flex;align-items:center;gap:6px;"><button id="btnPassagePill" class="passage-pill" title="Change Book, Chapter or Verse">
+      <button id="btnPassagePill" class="passage-pill" title="Change Book, Chapter or Verse">
         <span id="passagePillText">John 3 • NIV</span> ▾
-      </button><button id="btnAudioToggle" class="passage-pill" title="Listen to Chapter Audio" style="padding:5px 11px;">🔊</button></div>
-    <div id="audioPlayerBar" style="display:none;align-items:center;gap:8px;padding:6px 12px;background:var(--bg-subtle);border-bottom:1px solid var(--border-color);"><audio id="bibleAudio" controls preload="none" style="flex:1;height:32px;"></audio><button id="btnCloseAudio" style="padding:3px 8px;font-size:0.78rem;">✕</button></div>
+      </button>
+    </div>
 
     <div class="picker-drawer collapsed" id="pickerDrawer">
       <select id="selTranslation"></select>

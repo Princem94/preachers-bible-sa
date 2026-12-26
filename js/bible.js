@@ -79,29 +79,6 @@ export const BibleService = {
     }
 
     return MOCK_PASSAGES[key] || { 1: "Connect to the internet once to load this chapter." };
-  },
-
-  async getChapterAudio(bibleId, bookId, chapter) {
-    try {
-      const listRes = await fetch(`${YOUVERSION_CONFIG.baseUrl}/audio-bibles?bible_id=${bibleId}`, {
-        headers: { "X-YVP-App-Key": YOUVERSION_CONFIG.apiKey, "Accept": "application/json" }
-      });
-      if (!listRes.ok || listRes.status === 204) return null;
-      const listJson = await listRes.json();
-      const recording = (listJson.data || [])[0];
-      if (!recording?.id) return null;
-
-      const chapRes = await fetch(`${YOUVERSION_CONFIG.baseUrl}/audio-bibles/${recording.id}/books/${bookId}/chapters/${chapter}`, {
-        headers: { "X-YVP-App-Key": YOUVERSION_CONFIG.apiKey, "Accept": "application/json" }
-      });
-      if (!chapRes.ok) return null;
-      const chapJson = await chapRes.json();
-      const mp3 = (chapJson.playback_sources || []).find(s => s.format === "mp3") || (chapJson.playback_sources || [])[0];
-      return mp3 ? { url: mp3.url, title: recording.title, timings: chapJson.timings || null } : null;
-    } catch (e) {
-      console.warn("Audio Bible error:", e.message);
-      return null;
-    }
   }
 };
 
@@ -172,34 +149,7 @@ export function initBiblePane(state, onInsertVerse) {
     }
   }
 
-  function resetAudioPlayer() {
-    const audio = $("bibleAudio");
-    const bar = $("audioPlayerBar");
-    if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
-    if (bar) bar.style.display = "none";
-  }
-
-  if ($("btnAudioToggle")) {
-    $("btnAudioToggle").onclick = async () => {
-      const bar = $("audioPlayerBar");
-      const audio = $("bibleAudio");
-      if (bar.style.display === "flex") { resetAudioPlayer(); return; }
-      $("btnAudioToggle").textContent = "⏳";
-      const track = await BibleService.getChapterAudio(state.bibleId, state.bookId, state.chapter);
-      $("btnAudioToggle").textContent = "🔊";
-      if (!track) {
-        alert("No audio recording available for this translation/chapter.");
-        return;
-      }
-      audio.src = track.url;
-      bar.style.display = "flex";
-      audio.play().catch(() => {});
-    };
-  }
-  if ($("btnCloseAudio")) $("btnCloseAudio").onclick = resetAudioPlayer;
-
   async function renderBible() {
-    resetAudioPlayer();
     updatePillLabel();
     if ($("selCompareTranslation")) {
       $("selCompareTranslation").style.display = state.compareMode ? "inline-block" : "none";
