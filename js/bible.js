@@ -191,6 +191,7 @@ export function initBiblePane(state, onInsertVerse) {
   $("selChapter").onchange = e => { state.chapter = Number(e.target.value); renderBible(); };
   $("selVerse").onchange = e => { selectVerse(e.target.value, true); };
   $("btnInsertRef").onclick = () => onInsertVerse(false);
+    if ($("btnCloseVerseBar")) $("btnCloseVerseBar").onclick = () => selectVerse(null);
   $("btnInsertFull").onclick = () => onInsertVerse(true);
 
   populateChapters();

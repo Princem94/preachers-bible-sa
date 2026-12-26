@@ -120,3 +120,25 @@ body.preaching-mode .keep-format-bar, body.preaching-mode .keep-bottom-strip { d
 #pickerDrawer #selTranslation {
   grid-column: 1 / -1;
 }
+
+body, button, input, select {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.app-title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: var(--accent-gold, #D4AF37) !important;
+  transition: opacity 0.15s ease;
+}
+.app-title:active {
+  opacity: 0.75;
+}
+#btnCloseVerseBar {
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  font-weight: 700;
+  line-height: 1;
+}
