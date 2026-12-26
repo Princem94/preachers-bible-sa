@@ -52,16 +52,23 @@ async function navigate(page) {
     window.addEventListener("pointerup", () => dragging = false);
   } else if (page === "sermons") {
     renderSermonList();
+    $("sermonSearch").oninput = (e) => renderSermonList(e.target.value);
     $("btnNewSermon").onclick = () => { createNewSermon(state, false); navigate("study"); };
     $("btnExportMd").onclick = () => exportSermon(state, "md");
     $("btnExportJson").onclick = () => exportSermon(state, "json");
   }
 }
 
-function renderSermonList() {
+function renderSermonList(query = "") {
   const list = $("sermonList");
   list.innerHTML = "";
-  state.sermons.forEach(s => {
+  const q = query.trim().toLowerCase();
+  const filtered = q ? state.sermons.filter(s => [s.title, s.series, s.passage, s.tags, (s.content || "").replace(/<[^>]+>/g, " ")].join(" ").toLowerCase().includes(q)) : state.sermons;
+  if (filtered.length === 0) {
+    list.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);">No sermons matching "${query}"</div>`;
+    return;
+  }
+  filtered.forEach(s => {
     const div = document.createElement("div");
     div.className = "sermon-card" + (s.id === state.activeSermonId ? " active" : "");
     div.innerHTML = `<div style="flex:1;min-width:0;padding-right:8px;"><strong>${s.title || "Untitled Sermon"}</strong><div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">${s.series || "No Series"} • ${s.date || ""} • ${s.passage || ""}</div></div><div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--accent);font-weight:600;">Edit →</span><button class="btn-del-sermon" title="Delete Sermon" style="padding:4px 8px;color:#b91c1c;border-color:rgba(185,28,28,0.3);">🗑</button></div>`;
