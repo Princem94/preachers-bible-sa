@@ -99,3 +99,24 @@ body.preaching-mode .keep-format-bar, body.preaching-mode .keep-bottom-strip { d
   max-width: 155px;
   text-overflow: ellipsis;
 }
+
+#pickerDrawer {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#pickerDrawer.collapsed {
+  display: none !important;
+}
+#pickerDrawer select {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#pickerDrawer #selTranslation {
+  grid-column: 1 / -1;
+}
