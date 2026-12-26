@@ -145,3 +145,26 @@ body, button, input, select {
 
 .editor-surface { padding-bottom: 24px !important; }
 .keep-bottom-strip { min-height: 38px; position: relative; z-index: 15; }
+
+.pill-bar {
+  padding: 4px 10px 2px !important;
+}
+.passage-pill {
+  padding: 4px 14px !important;
+  font-size: 0.82rem !important;
+}
+#pickerDrawer {
+  padding: 4px 10px 6px !important;
+  gap: 4px !important;
+}
+#pickerDrawer select {
+  padding: 4px 8px !important;
+  font-size: 0.82rem !important;
+}
+.bible-scroll {
+  padding: 8px 16px 60px !important;
+}
+.chapter-heading {
+  margin-bottom: 6px !important;
+  font-size: 1.15rem !important;
+}
