@@ -20,6 +20,66 @@ function parseHtmlToVerses(htmlString) {
   return verses;
 }
 
+
+const NT_MORPH_FILES = {
+  MAT:"61-Mt",MRK:"62-Mk",LUK:"63-Lk",JHN:"64-Jn",ACT:"65-Ac",ROM:"66-Ro",
+  "1CO":"67-1Co","2CO":"68-2Co",GAL:"69-Ga",EPH:"70-Eph",PHP:"71-Php",COL:"72-Col",
+  "1TH":"73-1Th","2TH":"74-2Th","1TI":"75-1Ti","2TI":"76-2Ti",TIT:"77-Tit",PHM:"78-Phm",
+  HEB:"79-Heb",JAS:"80-Jas","1PE":"81-1Pe","2PE":"82-2Pe","1JN":"83-1Jn","2JN":"84-2Jn",
+  "3JN":"85-3Jn",JUD:"86-Jud",REV:"87-Re"
+};
+
+function decodeMorph(pos, p) {
+  const posMap = { "A-":"Adj", "C-":"Conj", "D-":"Adv", "I-":"Interj", "N-":"Noun", "P-":"Prep", "RA":"Article", "RD":"Dem Pron", "RI":"Interrog/Indef", "RP":"Pers Pron", "RR":"Rel Pron", "V-":"Verb", "X-":"Particle" };
+  const tMap = { P:"Pres", I:"Imperf", F:"Fut", A:"Aor", X:"Perf", Y:"Plup" };
+  const vMap = { A:"Act", M:"Mid", P:"Pass" };
+  const mMap = { I:"Ind", D:"Impv", S:"Subj", O:"Opt", N:"Inf", P:"Ptcp" };
+  const cMap = { N:"Nom", G:"Gen", D:"Dat", A:"Acc" };
+  const nMap = { S:"Sg", P:"Pl" };
+  const gMap = { M:"Masc", F:"Fem", N:"Neut" };
+  let parts = [posMap[pos] || pos];
+  if (p && p.length >= 8) {
+    if (p[0] !== "-") parts.push(p[0] + "p");
+    if (tMap[p[1]]) parts.push(tMap[p[1]]);
+    if (vMap[p[2]]) parts.push(vMap[p[2]]);
+    if (mMap[p[3]]) parts.push(mMap[p[3]]);
+    if (cMap[p[4]]) parts.push(cMap[p[4]]);
+    if (nMap[p[5]]) parts.push(nMap[p[5]]);
+    if (gMap[p[6]]) parts.push(gMap[p[6]]);
+  }
+  return parts.join(" • ");
+}
+
+async function getOpenGntChapter(bookId, chapter) {
+  const fileCode = NT_MORPH_FILES[bookId];
+  if (!fileCode) return { 1: "OpenGNT covers New Testament books (Matthew–Revelation)." };
+  const bookCacheKey = "ognt_book_v1_" + bookId;
+  let bookData = JSON.parse(localStorage.getItem(bookCacheKey) || "null");
+  if (!bookData) {
+    const res = await fetch("https://raw." + "https://githubusercontent.com" + fileCode + "-morphgnt.txt");
+    if (!res.ok) return { 1: "Connect to the internet once to load OpenGNT." };
+    const raw = await res.text();
+    bookData = {};
+    raw.split("\n").forEach(line => {
+      const cols = line.trim().split(/\s+/);
+      if (cols.length < 7) return;
+      const ch = String(parseInt(cols[0].slice(2, 4), 10));
+      const vs = String(parseInt(cols[0].slice(4, 6), 10));
+      if (!bookData[ch]) bookData[ch] = {};
+      if (!bookData[ch][vs]) bookData[ch][vs] = [];
+      bookData[ch][vs].push({ t: cols[3], l: cols[6], m: decodeMorph(cols[1], cols[2]) });
+    });
+    try { localStorage.setItem(bookCacheKey, JSON.stringify(bookData)); } catch (e) {}
+  }
+  const chObj = bookData[String(chapter)] || {};
+  const verses = {};
+  for (const [v, words] of Object.entries(chObj)) {
+    verses[v] = words.map(w => w.t).join(" ");
+    verses["__w_" + v] = words;
+  }
+  return Object.keys(verses).length ? verses : { 1: "Chapter not found in OpenGNT." };
+}
+
 export const BibleService = {
   async loadAvailableBibles() {
     try {
@@ -42,6 +102,7 @@ export const BibleService = {
   },
 
   async getChapter(bibleId, bookId, chapter) {
+    if (String(bibleId) === "OGNT") return getOpenGntChapter(bookId, chapter);
     const key = `${bibleId}.${bookId}.${chapter}`;
     const cached = localStorage.getItem(CACHE_PREFIX + key);
     if (cached) return JSON.parse(cached);
@@ -115,7 +176,7 @@ export function initBiblePane(state, onInsertVerse) {
   function populateVerses(versesObj) {
     const selVerse = $("selVerse");
     selVerse.innerHTML = `<option value="">Verse</option>`;
-    Object.keys(versesObj).forEach(v => selVerse.add(new Option(`v.${v}`, v)));
+    Object.keys(versesObj).filter(v => !v.startsWith("__w_")).forEach(v => selVerse.add(new Option(`v.${v}`, v)));
     selVerse.value = state.selectedVerse || "";
   }
 
@@ -166,27 +227,50 @@ export function initBiblePane(state, onInsertVerse) {
 
     if (!state.compareMode) {
       let html = `<div class="chapter-heading">${bookName} ${state.chapter} <span style="font-size:0.8rem;opacity:0.75;">(${primaryAbbr})</span></div><div>`;
+      const formatVerse = (vNum, text, vObj) => {
+        const words = vObj["__w_" + vNum];
+        if (!words) return text;
+        return words.map(w => `<span class="greek-word" data-lemma="${w.l}" data-morph="${w.m}" style="cursor:pointer;border-bottom:1px dotted rgba(185,163,139,0.5);">${w.t}</span>`).join(" ");
+      };
       for (const [vNum, text] of Object.entries(primaryVerses)) {
-        html += `<span class="verse-item" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${text} </span>`;
+        if (vNum.startsWith("__w_")) continue;
+        html += `<span class="verse-item" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${formatVerse(vNum, text, primaryVerses)} </span>`;
       }
       container.innerHTML = html + `</div>`;
     } else {
       const secVerses = await BibleService.getChapter(state.compareBibleId, state.bookId, state.chapter);
       const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "ZUL59";
       let html = `<div class="compare-grid"><div class="compare-col-header">${primaryAbbr}</div><div class="compare-col-header">${secAbbr}</div></div>`;
+      const formatVerseCmp = (vNum, text, vObj) => {
+        const words = vObj["__w_" + vNum];
+        if (!words) return text;
+        return words.map(w => `<span class="greek-word" data-lemma="${w.l}" data-morph="${w.m}" style="cursor:pointer;border-bottom:1px dotted rgba(185,163,139,0.5);">${w.t}</span>`).join(" ");
+      };
       for (const [vNum, text] of Object.entries(primaryVerses)) {
-        html += `<div class="compare-row"><div class="verse-item" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${text}</div><div class="verse-item" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${secVerses[vNum] || "—"}</div></div>`;
+        if (vNum.startsWith("__w_")) continue;
+        html += `<div class="compare-row"><div class="verse-item" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${formatVerseCmp(vNum, text, primaryVerses)}</div><div class="verse-item" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${secVerses[vNum] ? formatVerseCmp(vNum, secVerses[vNum], secVerses) : "—"}</div></div>`;
       }
       container.innerHTML = html;
     }
     container.querySelectorAll(".verse-item").forEach(el => {
       el.addEventListener("click", () => selectVerse(el.dataset.verse, false));
     });
+    container.querySelectorAll(".greek-word").forEach(gw => {
+      gw.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const pop = $("versePopover");
+        if (pop && $("popoverRef") && $("popoverText")) {
+          $("popoverRef").textContent = `${gw.textContent}  •  Lemma: ${gw.dataset.lemma}`;
+          $("popoverText").textContent = gw.dataset.morph;
+          pop.classList.add("visible");
+        }
+      });
+    });
   }
 
   $("btnPassagePill").onclick = () => $("pickerDrawer").classList.toggle("collapsed");
-  $("selTranslation").onchange = e => { state.bibleId = Number(e.target.value); renderBible(); };
-  $("selCompareTranslation").onchange = e => { state.compareBibleId = Number(e.target.value); renderBible(); };
+  $("selTranslation").onchange = e => { state.bibleId = isNaN(e.target.value) ? e.target.value : Number(e.target.value); renderBible(); };
+  $("selCompareTranslation").onchange = e => { state.compareBibleId = isNaN(e.target.value) ? e.target.value : Number(e.target.value); renderBible(); };
   $("selBook").onchange = e => { state.bookId = e.target.value; state.chapter = 1; populateChapters(); renderBible(); };
   $("selChapter").onchange = e => { state.chapter = Number(e.target.value); renderBible(); };
   $("selVerse").onchange = e => { selectVerse(e.target.value, true); };
