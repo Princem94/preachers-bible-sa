@@ -1,4 +1,4 @@
-const CACHE_NAME = "preachers-bible-sa-v1";
+const CACHE_NAME = "preachers-bible-sa-v2";
 const ASSETS = [
   "./",
   "./index.html",
