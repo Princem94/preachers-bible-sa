@@ -1,0 +1,70 @@
+<main class="workspace" id="workspace">
+  <section class="pane bible-pane" id="biblePane">
+    <div class="pill-bar">
+      <button id="btnPassagePill" class="passage-pill" title="Change Book, Chapter or Verse">
+        <span id="passagePillText">John 3 • NIV</span> ▾
+      </button>
+    </div>
+
+    <div class="picker-drawer collapsed" id="pickerDrawer">
+      <select id="selTranslation"></select>
+      <select id="selBook"></select>
+      <select id="selChapter"></select>
+      <select id="selVerse"><option value="">Verse</option></select>
+      <select id="selCompareTranslation" style="display:none;"></select>
+    </div>
+
+    <div class="bible-scroll" id="bibleScroll">
+      <div id="bibleContent"></div>
+      <div class="verse-action-bar" id="verseActionBar">
+        <span id="selectedVerseLabel" style="font-weight:600; font-size:0.85rem;">John 3:16</span>
+        <div style="display:flex; gap:6px;">
+          <button id="btnInsertRef">Insert Ref</button>
+          <button id="btnInsertFull" class="primary">Insert Verse</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="split-resizer" id="splitResizer" title="Drag to resize">
+    <span class="resizer-pill" id="editorPillLabel">Sermon Notes</span>
+    <span class="resizer-grip">≡</span>
+  </div>
+
+  <section class="pane editor-pane" id="editorPane">
+    <div class="metadata-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <button id="btnBackToSermons" class="icon-mini" title="All Sermons">← Sermons</button>
+        <strong id="metaSummaryTitle" style="font-size:0.9rem; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Untitled Sermon</strong>
+        <button id="btnToggleMeta" style="padding:2px 8px; font-size:0.75rem;">▲ Details</button>
+      </div>
+      <div class="metadata-grid" id="metadataGrid">
+        <input type="text" id="metaTitle" class="meta-full" placeholder="Sermon Title..." />
+        <input type="text" id="metaSeries" placeholder="Series Name..." />
+        <input type="date" id="metaDate" />
+        <input type="text" id="metaPassage" placeholder="Primary Passage (e.g. John 3:1-17)" />
+        <input type="text" id="metaTags" placeholder="Tags (grace, faith...)" />
+      </div>
+    </div>
+
+    <div id="sermonEditor" class="editor-surface" contenteditable="true" data-placeholder="Start writing your sermon notes... Type references like John 3:16 or Rom 8:28 to auto-link."></div>
+
+    <div class="keep-format-bar collapsed" id="keepFormatBar">
+      <button data-cmd="formatBlock" data-val="H1">H1</button>
+      <button data-cmd="formatBlock" data-val="H2">H2</button>
+      <button data-cmd="formatBlock" data-val="P">Aa</button>
+      <button data-cmd="bold"><b>B</b></button>
+      <button data-cmd="italic"><i>I</i></button>
+      <button data-cmd="underline"><u>U</u></button>
+      <button data-cmd="insertUnorderedList">•</button>
+      <button data-cmd="formatBlock" data-val="BLOCKQUOTE">❝</button>
+      <button id="btnScanRefs" title="Link Scripture References">🔍</button>
+    </div>
+
+    <div class="keep-bottom-strip">
+      <button id="btnToggleFormat" class="keep-aa-btn" title="Text Formatting"><u>A</u>a</button>
+      <button id="btnInsertChecklist" class="keep-aa-btn" title="Add Bullet Point">☑</button>
+      <span class="save-status" id="saveStatus">Saved</span>
+    </div>
+  </section>
+</main>

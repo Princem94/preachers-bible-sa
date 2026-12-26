@@ -1,0 +1,12 @@
+{
+  "name": "Preacher's Bible SA",
+  "short_name": "PreacherSA",
+  "description": "Side-by-side Bible Study & Sermon Prep for South African Preachers",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#2C1F33",
+  "theme_color": "#2C1F33",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

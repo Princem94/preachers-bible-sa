@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2C1F33" />
+  <title>Preacher's Bible SA</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <span class="app-title">Preacher's Bible SA</span>
+      <span id="wakeLockBadge" class="badge" style="display:none;">Awake</span>
+    </div>
+    <div class="header-right">
+      <button id="btnFontDown" class="preach-only" style="display:none;" title="Smaller Text">A-</button>
+      <button id="btnFontUp" class="preach-only" style="display:none;" title="Larger Text">A+</button>
+      <button id="btnTheme" class="hide-in-preach icon-btn" title="Toggle Theme">🌓</button>
+      <button id="btnPreachMode" class="primary">📖 Preach</button>
+    </div>
+  </header>
+
+  <div class="pulpit-timer-bar preach-only" id="pulpitTimerBar" style="display:none;">
+    <div class="timer-display" id="timerDisplay">30:00</div>
+    <div class="timer-controls">
+      <select id="selTimerPreset" title="Target Duration">
+        <option value="1200">20m</option>
+        <option value="1800" selected>30m</option>
+        <option value="2700">45m</option>
+        <option value="0">Stopwatch</option>
+      </select>
+      <button id="btnTimerToggle" class="primary">▶ Start</button>
+      <button id="btnTimerReset" title="Reset Timer">↺</button>
+    </div>
+  </div>
+
+  <div id="pageContainer"></div>
+
+  <nav class="bottom-nav hide-in-preach" id="bottomNav">
+    <button id="btnNavStudy" class="nav-item active">
+      <span class="nav-icon">📖</span><span>Study</span>
+    </button>
+    <button id="btnNavCompare" class="nav-item">
+      <span class="nav-icon">⇄</span><span>Parallel</span>
+    </button>
+    <button id="btnNavSermons" class="nav-item">
+      <span class="nav-icon">📑</span><span>Sermons</span>
+    </button>
+  </nav>
+
+  <div class="verse-popover" id="versePopover">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <strong id="popoverRef" style="color:var(--accent-gold);"></strong>
+      <button id="btnClosePopover" style="padding:2px 6px; font-size:0.75rem;">✕</button>
+    </div>
+    <p id="popoverText" style="font-family:var(--font-serif); line-height:1.5; font-size:0.95rem;"></p>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

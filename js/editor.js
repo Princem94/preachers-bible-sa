@@ -1,0 +1,156 @@
+import { MOCK_BIBLES, BIBLE_BOOKS, BOOK_METADATA } from "./config.js";
+import { BibleService } from "./bible.js";
+
+const STORAGE_KEY = "preachers_bible_sa_sermons_v1";
+const ALL_ALIASES = BIBLE_BOOKS.flatMap(b => b.aliases).sort((a, b) => b.length - a.length).map(a => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+const REF_PATTERN = new RegExp(`\\b(${ALL_ALIASES.join("|")})\\s+(\\d+):(\\d+)\\b`, "gi");
+
+export function loadSermons(state) {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  state.sermons = raw ? JSON.parse(raw) : [];
+  if (state.sermons.length === 0) {
+    createNewSermon(state, true);
+  } else if (!state.activeSermonId) {
+    state.activeSermonId = state.sermons[0].id;
+  }
+}
+
+export function createNewSermon(state, isInitial = false) {
+  const s = {
+    id: "sermon_" + Date.now(),
+    title: isInitial ? "The New Birth & God's Love" : "",
+    series: isInitial ? "Gospel of John" : "",
+    date: new Date().toISOString().split("T")[0],
+    passage: isInitial ? "John 3:1-17" : "",
+    tags: isInitial ? "grace, salvation" : "",
+    content: isInitial ? `<h2>Introduction</h2><p>Read John 3:16 and compare with Rom 8:28 or Hebrews 13:23.</p><ul><li>Point 1: Spiritual rebirth (John 3:3)</li><li>Point 2: No condemnation (Rom 8:1)</li></ul>` : ""
+  };
+  state.sermons.unshift(s);
+  state.activeSermonId = s.id;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sermons));
+}
+
+export function parseScriptureReferences() {
+  const editor = document.getElementById("sermonEditor");
+  if (!editor) return;
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.parentElement && n.parentElement.classList.contains("scripture-pill")) continue;
+    REF_PATTERN.lastIndex = 0;
+    if (REF_PATTERN.test(n.nodeValue)) nodes.push(n);
+  }
+  nodes.forEach(node => {
+    const span = document.createElement("span");
+    REF_PATTERN.lastIndex = 0;
+    span.innerHTML = node.nodeValue.replace(REF_PATTERN, m => `<span class="scripture-pill" data-ref="${m}" contenteditable="false">${m}</span>`);
+    node.replaceWith(...span.childNodes);
+  });
+}
+
+export function initEditorPane(state, bibleControls, onNavigateSermons) {
+  const $ = (id) => document.getElementById(id);
+  const s = state.sermons.find(x => x.id === state.activeSermonId);
+  if (s) {
+    $("metaTitle").value = s.title; $("metaSeries").value = s.series; $("metaDate").value = s.date;
+    $("metaPassage").value = s.passage; $("metaTags").value = s.tags;
+    $("metaSummaryTitle").textContent = s.title || "Untitled Sermon";
+    $("sermonEditor").innerHTML = s.content;
+    parseScriptureReferences();
+    if (!s.title) {
+      $("metadataGrid").classList.remove("collapsed");
+      setTimeout(() => $("metaTitle").focus(), 60);
+    }
+  }
+
+  function saveCurrentSermon() {
+    const active = state.sermons.find(x => x.id === state.activeSermonId);
+    if (!active) return;
+    active.title = $("metaTitle").value.trim() || "Untitled Sermon";
+    active.series = $("metaSeries").value.trim(); active.date = $("metaDate").value;
+    active.passage = $("metaPassage").value.trim(); active.tags = $("metaTags").value.trim();
+    active.content = $("sermonEditor").innerHTML;
+    $("metaSummaryTitle").textContent = active.title;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sermons));
+    $("saveStatus").textContent = "Saved ✓";
+    setTimeout(() => { if ($("saveStatus")) $("saveStatus").textContent = "Saved"; }, 1200);
+  }
+
+  function updateToolbarStates() {
+    document.querySelectorAll(".keep-format-bar button[data-cmd]").forEach(btn => {
+      const cmd = btn.dataset.cmd;
+      if (cmd === "formatBlock") {
+        const currentBlock = (document.queryCommandValue("formatBlock") || "").toUpperCase();
+        btn.classList.toggle("active", currentBlock === btn.dataset.val);
+      } else {
+        btn.classList.toggle("active", document.queryCommandState(cmd));
+      }
+    });
+  }
+
+  $("btnBackToSermons").onclick = () => { saveCurrentSermon(); onNavigateSermons(); };
+  $("btnToggleMeta").onclick = () => {
+    const c = $("metadataGrid").classList.toggle("collapsed");
+    $("btnToggleMeta").textContent = c ? "▼ Details" : "▲ Details";
+  };
+  $("btnToggleFormat").onclick = () => {
+    const isCollapsed = $("keepFormatBar").classList.toggle("collapsed");
+    $("btnToggleFormat").classList.toggle("active", !isCollapsed);
+    $("sermonEditor").focus();
+    updateToolbarStates();
+  };
+  $("btnInsertChecklist").onclick = () => {
+    $("sermonEditor").focus();
+    document.execCommand("insertUnorderedList", false, null);
+    saveCurrentSermon();
+    updateToolbarStates();
+  };
+
+  ["metaTitle", "metaSeries", "metaDate", "metaPassage", "metaTags"].forEach(id => $(id).addEventListener("input", saveCurrentSermon));
+  document.querySelectorAll(".keep-format-bar button[data-cmd]").forEach(btn => {
+    btn.onmousedown = e => e.preventDefault();
+    btn.onclick = () => {
+      $("sermonEditor").focus();
+      document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
+      saveCurrentSermon();
+      updateToolbarStates();
+    };
+  });
+
+  $("btnScanRefs").onclick = () => { parseScriptureReferences(); saveCurrentSermon(); };
+  $("sermonEditor").addEventListener("input", () => { saveCurrentSermon(); updateToolbarStates(); });
+  $("sermonEditor").addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") parseScriptureReferences(); updateToolbarStates(); });
+  $("sermonEditor").addEventListener("mouseup", updateToolbarStates);
+  $("sermonEditor").addEventListener("click", async e => {
+    if (!e.target.classList.contains("scripture-pill")) return;
+    const m = e.target.dataset.ref.match(/^(.+?)\s+(\d+):(\d+)$/);
+    if (!m) return;
+    const rawBook = m[1].trim().toLowerCase(), chapter = parseInt(m[2], 10), verse = parseInt(m[3], 10);
+    const bookObj = BIBLE_BOOKS.find(b => b.aliases.includes(rawBook));
+    if (!bookObj) return;
+
+    if (state.preachingMode) {
+      const verses = await BibleService.getChapter(state.bibleId, bookObj.id, chapter);
+      $("popoverRef").textContent = `${bookObj.name} ${chapter}:${verse} (${MOCK_BIBLES[state.bibleId]?.abbr || "NIV"})`;
+      $("popoverText").textContent = verses[verse] || "Verse text not available offline.";
+      $("versePopover").classList.add("visible");
+      return;
+    }
+    state.bookId = bookObj.id; state.chapter = chapter; $("selBook").value = bookObj.id;
+    bibleControls.populateChapters(); await bibleControls.renderBible(); bibleControls.selectVerse(verse);
+  });
+
+  return { saveCurrentSermon };
+}
+
+export function exportSermon(state, fmt) {
+  const s = state.sermons.find(x => x.id === state.activeSermonId);
+  if (!s) return;
+  const slug = (s.title || "sermon").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const tmp = document.createElement("div"); tmp.innerHTML = s.content;
+  const content = fmt === "json" ? JSON.stringify(s, null, 2) : `# ${s.title || "Untitled Sermon"}\n- Series: ${s.series}\n- Date: ${s.date}\n- Passage: ${s.passage}\n\n${tmp.innerText}`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: fmt === "json" ? "application/json" : "text/markdown" }));
+  a.download = `${slug}.${fmt}`; a.click();
+}
