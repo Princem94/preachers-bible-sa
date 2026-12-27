@@ -130,7 +130,9 @@ async function getCzb24Chapter(bookId, chapter) {
     if (!res.ok) return { 1: "Connect to the internet once to load Contemporary Zulu 2024." };
     czb24Cache = await res.json();
   }
-  return (czb24Cache[bookId] && czb24Cache[bookId][String(chapter)]) || { 1: "Chapter not found in CZB24." };
+  const altIds = { JAM:"JAS", JAS:"JAM", "1JO":"1JN", "1JN":"1JO", "2JO":"2JN", "2JN":"2JO", "3JO":"3JN", "3JN":"3JO", JDE:"JUD", JUD:"JDE" };
+  const bkData = czb24Cache[bookId] || czb24Cache[altIds[bookId]];
+  return (bkData && bkData[String(chapter)]) || { 1: "Chapter not found in CZB24." };
 }
 
 export const BibleService = {
