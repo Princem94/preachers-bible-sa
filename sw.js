@@ -1,4 +1,4 @@
-const CACHE_NAME = "preachers-bible-sa-sel-1798397617578";
+const CACHE_NAME = "preachers-bible-sa-float-1798398139679";
 
 const ASSETS_TO_CACHE = [
   './',
