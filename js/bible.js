@@ -252,7 +252,18 @@ export function initBiblePane(state, onInsertVerse) {
     }
   }
 
+  function saveLastPassage() {
+    try {
+      localStorage.setItem("preacher_last_passage", JSON.stringify({
+        bookId: state.bookId,
+        chapter: state.chapter,
+        verse: state.selectedVerse || null
+      }));
+    } catch (e) {}
+  }
+
   async function renderBible() {
+    saveLastPassage();
     updatePillLabel();
     if ($("selCompareTranslation")) {
       $("selCompareTranslation").style.display = state.compareMode ? "inline-block" : "none";
@@ -365,6 +376,8 @@ export function initBiblePane(state, onInsertVerse) {
   $("btnInsertFull").onclick = () => onInsertVerse(true);
 
   populateChapters();
-  renderBible();
+  renderBible().then(() => {
+    if (state.selectedVerse) selectVerse(state.selectedVerse, true);
+  });
   return { populateChapters, renderBible, selectVerse };
 }
