@@ -130,7 +130,18 @@ export const BibleService = {
       });
       if (!res.ok) return;
       const json = await res.json();
-      (json.data || json.bibles || []).forEach(b => {
+      const list = json.data || json.bibles || [];
+      const zuBibles = list.filter(b => (b.language?.iso_639_1 || b.language?.id || "").startsWith("zu"));
+      if (zuBibles.length && !zuBibles.some(b => Number(b.id) === 1174)) {
+        const firstZu = zuBibles;
+        MOCK_BIBLES[1174] = {
+          id: firstZu.id,
+          abbr: firstZu.abbreviation || firstZu.local_abbreviation || "ZUL59",
+          name: firstZu.title || firstZu.local_title || "isiZulu",
+          lang: "zu"
+        };
+      }
+      list.forEach(b => {
         if (b.id && (b.abbreviation || b.title)) {
           MOCK_BIBLES[b.id] = {
             id: b.id,
@@ -150,7 +161,8 @@ export const BibleService = {
     if (cached) return JSON.parse(cached);
 
     try {
-      const res = await fetch(`${YOUVERSION_CONFIG.baseUrl}/bibles/${bibleId}/passages/${bookId}.${chapter}?format=html`, {
+      const actualId = MOCK_BIBLES[bibleId]?.id || bibleId;
+      const res = await fetch(`${YOUVERSION_CONFIG.baseUrl}/bibles/${actualId}/passages/${bookId}.${chapter}?format=html`, {
         headers: { "X-YVP-App-Key": YOUVERSION_CONFIG.apiKey, "Accept": "application/json" }
       });
       if (res.ok) {
@@ -181,7 +193,7 @@ export const BibleService = {
       } catch (e) { console.warn("Fallback API failed:", e.message); }
     }
 
-    return MOCK_PASSAGES[key] || { 1: "Connect to the internet once to load this chapter." };
+    return MOCK_PASSAGES[key] || { 1: !YOUVERSION_CONFIG.apiKey ? "Tap to enter YouVersion API key to load " + (bibleInfo?.abbr || bibleId) + "." : "Could not load " + (bibleInfo?.abbr || bibleId) + " (check YouVersion API key or translation availability)." };
   }
 };
 
