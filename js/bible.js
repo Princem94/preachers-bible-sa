@@ -136,6 +136,8 @@ async function getCzb24Chapter(bookId, chapter) {
   return BibleService.getChapter(1174, bookId, chapter);
 }
 
+Object.keys(localStorage).filter(k => k.startsWith(CACHE_PREFIX + "CZB24.")).forEach(k => localStorage.removeItem(k));
+
 export const BibleService = {
   async loadAvailableBibles() {
     try {
@@ -170,6 +172,7 @@ export const BibleService = {
 
   async getChapter(bibleId, bookId, chapter) {
     if (String(bibleId) === "OGNT") return getOpenGntChapter(bookId, chapter);
+    
     if (String(bibleId) === "CZB24") return getCzb24Chapter(bookId, chapter);
     const key = `${bibleId}.${bookId}.${chapter}`;
     const cached = localStorage.getItem(CACHE_PREFIX + key);
