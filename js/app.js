@@ -1,6 +1,5 @@
-import { BIBLE_BOOKS, BOOK_METADATA } from "./config.js";
 import { getCommentatorsForBook, CommentaryService } from "./commentary.js";
-import { MOCK_BIBLES, BOOK_METADATA } from "./config.js";
+import { MOCK_BIBLES, BIBLE_BOOKS, BOOK_METADATA } from "./config.js";
 import { BibleService, initBiblePane } from "./bible.js";
 import { loadSermons, createNewSermon, initEditorPane, exportSermon, parseScriptureReferences } from "./editor.js";
 
