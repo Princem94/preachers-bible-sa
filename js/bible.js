@@ -153,6 +153,20 @@ async function getCzb24Chapter(bookId, chapter) {
 
 Object.keys(localStorage).filter(k => k.startsWith(CACHE_PREFIX + "CZB24.")).forEach(k => localStorage.removeItem(k));
 
+let greekLexCache = null;
+const normGreekKey = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ς/g, "σ").replace(/[^α-ω]/gi, "").toLowerCase();
+async function lookupGreekDef(lemma) {
+  if (!greekLexCache) {
+    try {
+      const r = await fetch("./data/greek-lexicon.json");
+      if (r.ok) greekLexCache = await r.json();
+    } catch (e) {}
+  }
+  if (!greekLexCache) return "";
+  const entry = greekLexCache[normGreekKey(lemma)];
+  return entry ? entry.d : "";
+}
+
 export const BibleService = {
   async loadAvailableBibles() {
     try {
@@ -354,13 +368,16 @@ export function initBiblePane(state, onInsertVerse) {
       el.addEventListener("click", () => selectVerse(el.dataset.verse, false));
     });
     container.querySelectorAll(".greek-word").forEach(gw => {
-      gw.addEventListener("click", (e) => {
+      gw.addEventListener("click", async (e) => {
         e.stopPropagation();
         const pop = $("versePopover");
         if (pop && $("popoverRef") && $("popoverText")) {
           $("popoverRef").textContent = `${gw.textContent}  •  Lemma: ${gw.dataset.lemma}`;
-          $("popoverText").textContent = gw.dataset.morph;
+          $("popoverText").innerHTML = `<div style="font-size:0.8rem;color:var(--accent-gold);margin-bottom:4px;">${gw.dataset.morph}</div><div id="lexDefBody">Loading definition...</div>`;
           pop.classList.add("visible");
+          const def = await lookupGreekDef(gw.dataset.lemma);
+          const defEl = document.getElementById("lexDefBody");
+          if (defEl) defEl.textContent = def || "No lexicon entry found.";
         }
       });
     });
