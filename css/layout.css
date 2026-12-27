@@ -168,3 +168,10 @@ body, button, input, select {
   margin-bottom: 6px !important;
   font-size: 1.15rem !important;
 }
+
+#pickerDrawer:has(#selCompareTranslation[style*="display: none"]) #selVerse {
+  grid-column: 1 / -1;
+  width: 52%;
+  justify-self: center;
+  text-align-last: center;
+}

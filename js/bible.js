@@ -81,7 +81,7 @@ async function getOpenGntChapter(bookId, chapter) {
 }
 
 
-const OSIS_TO_ID = {
+const TSV_BOOK_TO_ID = {
   Gen:"GEN",Exod:"EXO",Lev:"LEV",Num:"NUM",Deut:"DEU",Josh:"JOS",Judg:"JDG",Ruth:"RUT","1Sam":"1SA","2Sam":"2SA",
   "1Kgs":"1KI","2Kgs":"2KI","1Chr":"1CH","2Chr":"2CH",Ezra:"EZR",Neh:"NEH",Esth:"EST",Job:"JOB",Ps:"PSA",Prov:"PRO",
   Eccl:"ECC",Song:"SNG",Isa:"ISA",Jer:"JER",Lam:"LAM",Ezek:"EZK",Dan:"DAN",Hos:"HOS",Joel:"JOL",Amos:"AMO",
@@ -90,28 +90,30 @@ const OSIS_TO_ID = {
   Phil:"PHP",Col:"COL","1Thess":"1TH","2Thess":"2TH","1Tim":"1TI","2Tim":"2TI",Titus:"TIT",Phlm:"PHM",Heb:"HEB",
   Jas:"JAS","1Pet":"1PE","2Pet":"2PE","1John":"1JN","2John":"2JN","3John":"3JN",Jude:"JUD",Rev:"REV"
 };
-const ID_TO_OSIS = Object.fromEntries(Object.entries(OSIS_TO_ID).map(([k, v]) => [v, k]));
+const ID_TO_TSV_BOOK = Object.fromEntries(Object.entries(TSV_BOOK_TO_ID).map(([k, v]) => [v, k]));
 
 async function getCrossReferences(bookId, chapter, verse) {
-  const osis = ID_TO_OSIS[bookId];
-  if (!osis) return [];
-  const cacheKey = "xref_book_v2_" + osis;
+  const bk = ID_TO_TSV_BOOK[bookId];
+  if (!bk) return [];
+  const cacheKey = "xref_tsv_v1_" + bk;
   let bookMap = JSON.parse(localStorage.getItem(cacheKey) || "null");
   if (!bookMap) {
     const host = ["raw", "githubusercontent", "com"].join(".");
-    const res = await fetch(`https://${host}/scrollmapper/bible_databases/master/sources/extras/cross_references.txt`);
+    const res = await fetch(`https://${host}/CrossReferences-org/bible-cross-references/main/tsv/crossreferences_bsb.tsv`);
     if (!res.ok) throw new Error("Offline");
     const txt = await res.text();
     bookMap = {};
-    const prefix = osis + ".";
     txt.split("\n").forEach(line => {
-      if (!line.startsWith(prefix)) return;
-      const parts = line.trim().split("\t");
-      if (parts.length < 2) return;
-      const from = parts[0].split(".");
-      const key = from[1] + ":" + from[2];
+      const cols = line.split("\t");
+      if (cols.length < 5 || cols[0] !== bk) return;
+      const key = cols[1] + ":" + cols[2];
       if (!bookMap[key]) bookMap[key] = [];
-      if (bookMap[key].length < 8) bookMap[key].push(parts[1].split("-")[0]);
+      cols[4].split("|").forEach(ref => {
+        const clean = ref.trim();
+        if (clean && !bookMap[key].includes(clean) && bookMap[key].length < 8) {
+          bookMap[key].push(clean);
+        }
+      });
     });
     if (Object.keys(bookMap).length) {
       try { localStorage.setItem(cacheKey, JSON.stringify(bookMap)); } catch (e) {}
@@ -331,14 +333,15 @@ export function initBiblePane(state, onInsertVerse) {
         return;
       }
       const items = await Promise.all(refs.slice(0, 6).map(async r => {
-        const m = r.match(/^(.+?)\.(\d+)\.(\d+)$/);
-        if (!m) return "";
-        const targetId = OSIS_TO_ID[m[1]];
+        const m = r.match(/^(.+?)\s+(\d+):(\d+)/);
+        if (!m) return `<div style="margin-top:6px;"><strong>${r}</strong></div>`;
+        const bKey = m[1].replace(/\s+/g, "");
+        const targetId = TSV_BOOK_TO_ID[bKey] || TSV_BOOK_TO_ID[m[1]];
         const targetBook = targetId ? BIBLE_BOOKS.find(b => b.id === targetId) : BIBLE_BOOKS.find(b => b.name.toLowerCase() === m[1].toLowerCase() || b.aliases.includes(m[1].toLowerCase()));
-        if (!targetBook) return `<div style="margin-top:6px;"><strong>${m[1]} ${m[2]}:${m[3]}</strong></div>`;
+        if (!targetBook) return `<div style="margin-top:6px;"><strong>${r}</strong></div>`;
         const chVerses = await BibleService.getChapter(state.bibleId === "OGNT" ? 111 : state.bibleId, targetBook.id, Number(m[2]));
         const preview = chVerses[m[3]] || "";
-        return `<div class="xref-jump" data-book="${targetBook.id}" data-ch="${m[2]}" data-vs="${m[3]}" style="margin-top:8px;padding-top:6px;border-top:1px solid rgba(185,163,139,0.25);cursor:pointer;"><strong style="color:var(--accent-gold);">${targetBook.name} ${m[2]}:${m[3]} →</strong><div style="font-size:0.82rem;opacity:0.92;margin-top:2px;">${preview}</div></div>`;
+        return `<div class="xref-jump" data-book="${targetBook.id}" data-ch="${m[2]}" data-vs="${m[3]}" style="margin-top:8px;padding-top:6px;border-top:1px solid rgba(185,163,139,0.25);cursor:pointer;"><strong style="color:var(--accent-gold);">${r} →</strong><div style="font-size:0.82rem;opacity:0.92;margin-top:2px;">${preview}</div></div>`;
       }));
       $("popoverText").innerHTML = items.join("");
       $("popoverText").querySelectorAll(".xref-jump").forEach(el => {
