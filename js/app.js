@@ -139,7 +139,7 @@ async function navigate(page) {
         html += `<article style="margin-bottom:18px;padding:${isTarget ? "10px 12px" : "0"};${isTarget ? "border-left:3px solid var(--accent-gold);background:rgba(185,163,139,0.08);" : ""}">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <strong style="color:var(--accent-gold);font-family:var(--font-sans);font-size:0.9rem;">${heading}</strong>
-            <button class="btn-comm-copy" data-key="${k}" style="font-size:0.75rem;padding:2px 8px;">+ Send to Sermon</button>
+            
           </div>
           <div style="white-space:pre-line;">${text}</div>
         </article>`;
