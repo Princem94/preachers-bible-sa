@@ -1,4 +1,4 @@
-const CACHE_NAME = 'preachers-bible-sa-v4-v1798366167457-v1798370776327-v1798375671755';
+const CACHE_NAME = 'preachers-bible-sa-v4-v1798366167457-v1798370776327-v1798376279467';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -15,6 +15,10 @@ const ASSETS_TO_CACHE = [
   './js/bible.js',
   './js/config.js',
   './js/editor.js'
+,
+  "./data/greek-lexicon.json"
+,
+  "./data/czb24.json"
 ];
 
 self.addEventListener('install', (event) => {
