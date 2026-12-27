@@ -132,7 +132,8 @@ async function getCzb24Chapter(bookId, chapter) {
   }
   const altIds = { JAM:"JAS", JAS:"JAM", "1JO":"1JN", "1JN":"1JO", "2JO":"2JN", "2JN":"2JO", "3JO":"3JN", "3JN":"3JO", JDE:"JUD", JUD:"JDE" };
   const bkData = czb24Cache[bookId] || czb24Cache[altIds[bookId]];
-  return (bkData && bkData[String(chapter)]) || { 1: "Chapter not found in CZB24." };
+  if (bkData && bkData[String(chapter)]) return bkData[String(chapter)];
+  return BibleService.getChapter(1174, bookId, chapter);
 }
 
 export const BibleService = {
