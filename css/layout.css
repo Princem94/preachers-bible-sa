@@ -209,7 +209,7 @@ body.preaching-mode .scripture-pill {
   padding-bottom: 0 !important;
   line-height: 1.25 !important;
 }
-.editor-surface h2, .preach-panel h2 {
+.editor-surface h2, .preach-panel h2, .editor-surface h2 *, .preach-panel h2 * {
   display: block !important;
   margin: 0 0 12px !important;
   font-size: 1.12em !important;

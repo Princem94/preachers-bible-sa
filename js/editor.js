@@ -102,9 +102,32 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
     surface.focus();
     const tag = type === "TITLE" ? "H1" : type === "SUBTITLE" ? "H2" : "P";
     document.execCommand("formatBlock", false, tag);
-    clearInlineStyles();
-    const el = getCurrentBlockEl();
-    if (el && el.tagName === "P") el.classList.remove("section-break");
+    let el = getCurrentBlockEl();
+    if (!el || el.tagName !== tag) {
+      const sel = window.getSelection();
+      const newEl = document.createElement(tag.toLowerCase());
+      newEl.innerHTML = "<br>";
+      surface.appendChild(newEl);
+      const r = document.createRange();
+      r.setStart(newEl, 0);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      el = newEl;
+    }
+    if (tag === "H1") {
+      el.style.fontWeight = "800";
+      el.style.fontStyle = "normal";
+      el.removeAttribute("class");
+    } else if (tag === "H2") {
+      el.style.fontWeight = "700";
+      el.style.fontStyle = "italic";
+      el.removeAttribute("class");
+    } else {
+      el.style.fontWeight = "400";
+      el.style.fontStyle = "normal";
+      el.classList.remove("section-break");
+    }
     saveCurrentSermon();
     updateToolbarStates();
   }
@@ -174,7 +197,15 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
     }
   });
 
-  $("sermonEditor").addEventListener("input", () => { saveCurrentSermon(); updateToolbarStates(); });
+  $("sermonEditor").addEventListener("input", () => {
+    const cur = getCurrentBlockEl();
+    if (cur && cur.tagName === "H1") {
+      cur.style.fontWeight = "800";
+      cur.style.fontStyle = "normal";
+    } else if (cur && cur.tagName === "H2") {
+      cur.style.fontWeight = "700";
+      cur.style.fontStyle = "italic";
+    } saveCurrentSermon(); updateToolbarStates(); });
   $("sermonEditor").addEventListener("keydown", e => {
     if (e.key !== "Enter" || e.shiftKey) return;
     const block = getCurrentBlockEl();
