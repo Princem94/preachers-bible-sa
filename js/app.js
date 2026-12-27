@@ -329,3 +329,94 @@ if ("serviceWorker" in navigator) {
 
 const titleLink = document.querySelector(".app-title");
 if (titleLink) titleLink.onclick = (e) => { e.preventDefault(); state.compareMode = false; navigate("study"); };
+
+
+function initSelectionToSermon() {
+  const bar = $("selectionSermonBar");
+  const preview = $("selectionPreviewText");
+  const btn = $("btnSelectionToSermon");
+  if (!bar || !btn) return;
+
+  let cachedText = "";
+  let cachedSource = "";
+
+  function getSelectionContext(node) {
+    const el = node && node.nodeType === 3 ? node.parentElement : node;
+    if (!el) return null;
+    if (el.closest("#sermonEditor, .sermon-meta-panel, input, textarea, select")) return null;
+
+    if (el.closest("#fullCommContent, .comm-page")) {
+      const selComm = $("fullCommSelect");
+      const author = selComm && selComm.selectedOptions[0] ? selComm.selectedOptions[0].textContent.split("—")[0].trim() : "Commentary";
+      const book = $("fullCommBook")?.value || state.book || "";
+      const ch = $("fullCommChapter")?.value || state.chapter || "";
+      return `${author} • ${book} ${ch}`.trim();
+    }
+
+    if (el.closest("#commentaryDrawer")) {
+      const selComm = $("commentarySelect");
+      const author = selComm && selComm.selectedOptions[0] ? selComm.selectedOptions[0].textContent.split("—")[0].trim() : "Commentary";
+      return `${author} • ${state.book} ${state.chapter}`.trim();
+    }
+
+    if (el.closest("#bibleReader, .bible-pane, .verse-item")) {
+      return `${state.book} ${state.chapter} (${state.version || "ESV"})`.trim();
+    }
+
+    return null;
+  }
+
+  function checkSelection() {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) {
+      bar.style.display = "none";
+      return;
+    }
+    const text = sel.toString().replace(/\s+/g, " ").trim();
+    if (text.length < 3) {
+      bar.style.display = "none";
+      return;
+    }
+    const source = getSelectionContext(sel.anchorNode) || getSelectionContext(sel.focusNode);
+    if (!source) {
+      bar.style.display = "none";
+      return;
+    }
+    cachedText = text;
+    cachedSource = source;
+    if (preview) preview.textContent = `"${text.slice(0, 36)}${text.length > 36 ? "…" : ""}"`;
+    bar.style.display = "flex";
+  }
+
+  document.addEventListener("selectionchange", () => {
+    clearTimeout(window._selTimer);
+    window._selTimer = setTimeout(checkSelection, 140);
+  });
+
+  btn.onmousedown = e => e.preventDefault();
+  btn.onclick = async () => {
+    if (!cachedText) return;
+    const quote = cachedText;
+    const src = cachedSource;
+    bar.style.display = "none";
+    window.getSelection()?.removeAllRanges();
+
+    if (state.currentPage !== "study") {
+      await navigate("study");
+    }
+    setTimeout(() => {
+      const editor = $("sermonEditor");
+      if (!editor) return;
+      editor.focus();
+      const bq = document.createElement("blockquote");
+      bq.innerHTML = `"${quote}" — <strong>${src}</strong>`;
+      const p = document.createElement("p");
+      p.innerHTML = "<br>";
+      editor.appendChild(bq);
+      editor.appendChild(p);
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
+      p.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 80);
+  };
+}
+initSelectionToSermon();
