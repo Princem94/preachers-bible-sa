@@ -3,7 +3,7 @@ import { BibleService, initBiblePane } from "./bible.js";
 import { loadSermons, createNewSermon, initEditorPane, exportSermon, parseScriptureReferences } from "./editor.js";
 
 const state = {
-  bibleId: 111, compareBibleId: 1174, compareMode: false,
+  bibleId: 59, compareBibleId: 111, compareMode: false,
   bookId: "JHN", chapter: 3, selectedVerse: null,
   preachingMode: false, wakeLock: null, sermons: [], activeSermonId: null,
   currentPage: "study", bibleControls: null
