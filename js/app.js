@@ -4,7 +4,15 @@ import { loadSermons, createNewSermon, initEditorPane, exportSermon, parseScript
 
 const state = {
   bibleId: 59, compareBibleId: 111, compareMode: false,
-  bookId: "JHN", chapter: 3, selectedVerse: null,
+  ...(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("preacher_last_passage") || "null");
+      if (saved && saved.bookId && saved.chapter) {
+        return { bookId: saved.bookId, chapter: Number(saved.chapter), selectedVerse: saved.verse || null };
+      }
+    } catch (e) {}
+    return { bookId: "JHN", chapter: 3, selectedVerse: null };
+  })(),
   preachingMode: false, wakeLock: null, sermons: [], activeSermonId: null,
   currentPage: "study", bibleControls: null
 };
