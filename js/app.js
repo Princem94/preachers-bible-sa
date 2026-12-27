@@ -199,14 +199,19 @@ async function togglePreachingMode() {
   }
 }
 
-$("btnNavStudy").onclick = async () => {
+
+
+
+$("btnNavStudy").onclick = async (e) => {
+  e.preventDefault();
   state.compareMode = false;
   if (state.currentPage !== "study") await navigate("study");
   else if (state.bibleControls) state.bibleControls.renderBible();
   syncNavState();
 };
 
-$("btnNavCompare").onclick = async () => {
+$("btnNavCompare").onclick = async (e) => {
+  e.preventDefault();
   state.compareMode = !state.compareMode;
   if (state.currentPage !== "study") await navigate("study");
   else if (state.bibleControls) state.bibleControls.renderBible();
@@ -214,19 +219,36 @@ $("btnNavCompare").onclick = async () => {
   syncNavState();
 };
 
-$("btnNavSermons").onclick = () => navigate("sermons");
-if ($("btnNavCommentary")) $("btnNavCommentary").onclick = () => navigate("commentary");
-$("btnTheme").onclick = () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; };
+$("btnNavCommentary").onclick = (e) => {
+  e.preventDefault();
+  navigate("commentary");
+};
+
+$("btnNavSermons").onclick = (e) => {
+  e.preventDefault();
+  navigate("sermons");
+};
+
+$("btnTheme").onclick = () => {
+  document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+};
 $("btnPreachMode").onclick = togglePreachingMode;
 $("btnClosePopover").onclick = () => $("versePopover").classList.remove("visible");
 
 window.addEventListener("hashchange", () => {
   const target = window.location.hash.replace("#", "");
-  if ((target === "study" || target === "sermons" || target === "commentary") && target !== state.currentPage) navigate(target);
+  if (target === "parallel") {
+    state.compareMode = true;
+    navigate("study");
+  } else if ((target === "study" || target === "sermons" || target === "commentary") && target !== state.currentPage) {
+    navigate(target);
+  }
 });
 
 loadSermons(state);
-navigate(["#sermons", "#commentary"].includes(window.location.hash) ? window.location.hash.slice(1) : "study");
+const initHash = window.location.hash.replace("#", "");
+navigate(["sermons", "commentary"].includes(initHash) ? initHash : "study");
+
 
 let preachFontRem = 1.45;
 let timerTargetSec = 1800;
