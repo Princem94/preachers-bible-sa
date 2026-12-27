@@ -126,7 +126,7 @@ async function getCrossReferences(bookId, chapter, verse) {
 let czb24Cache = null;
 async function getCzb24Chapter(bookId, chapter) {
   if (!czb24Cache) {
-    const res = await fetch("./data/czb24.json?v=66full");
+    const res = await fetch("./data/czb24.json?v=66complete");
     if (!res.ok) return { 1: "Connect to the internet once to load Contemporary Zulu 2024." };
     czb24Cache = await res.json();
   }
