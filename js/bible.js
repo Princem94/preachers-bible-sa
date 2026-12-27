@@ -127,13 +127,28 @@ let czb24Cache = null;
 async function getCzb24Chapter(bookId, chapter) {
   if (!czb24Cache) {
     const res = await fetch("./data/czb24.json?v=66complete");
-    if (!res.ok) return { 1: "Connect to the internet once to load Contemporary Zulu 2024." };
+    if (!res.ok) return { 1: "Could not load data/czb24.json." };
     czb24Cache = await res.json();
   }
-  const altIds = { JAM:"JAS", JAS:"JAM", "1JO":"1JN", "1JN":"1JO", "2JO":"2JN", "2JN":"2JO", "3JO":"3JN", "3JN":"3JO", JDE:"JUD", JUD:"JDE" };
-  const bkData = czb24Cache[bookId] || czb24Cache[altIds[bookId]];
+  const altIds = {
+    JAM:"JAS", JAS:"JAM",
+    "1JO":"1JN", "1JN":"1JO", "1John":"1JN",
+    "2JO":"2JN", "2JN":"2JO", "2John":"2JN",
+    "3JO":"3JN", "3JN":"3JO", "3John":"3JN",
+    JDE:"JUD", JUD:"JDE", Jude:"JUD"
+  };
+  const metaName = BOOK_METADATA[bookId]?.name;
+  const bkData =
+    czb24Cache[bookId] ||
+    czb24Cache[altIds[bookId]] ||
+    (metaName && czb24Cache[metaName]) ||
+    (metaName && czb24Cache[metaName.replace(/\s+/g, "")]);
   if (bkData && bkData[String(chapter)]) return bkData[String(chapter)];
-  return BibleService.getChapter(1174, bookId, chapter);
+  const zuFallback = await BibleService.getChapter(1174, bookId, chapter);
+  if (zuFallback && Object.keys(zuFallback).length > 0 && !String(zuFallback[1] || "").startsWith("Could not load")) {
+    return zuFallback;
+  }
+  return { 1: `${metaName || bookId} ${chapter} is not yet included in czb24.json.` };
 }
 
 Object.keys(localStorage).filter(k => k.startsWith(CACHE_PREFIX + "CZB24.")).forEach(k => localStorage.removeItem(k));
@@ -149,7 +164,7 @@ export const BibleService = {
       const list = json.data || json.bibles || [];
       const zuBibles = list.filter(b => (b.language?.iso_639_1 || b.language?.id || "").startsWith("zu"));
       if (zuBibles.length && !zuBibles.some(b => Number(b.id) === 1174)) {
-        const firstZu = zuBibles;
+        const firstZu = zuBibles[0];
         MOCK_BIBLES[1174] = {
           id: firstZu.id,
           abbr: firstZu.abbreviation || firstZu.local_abbreviation || "ZUL59",
@@ -195,7 +210,7 @@ export const BibleService = {
 
     // Fallback for English books if YouVersion CORS blocks localhost
     const bibleInfo = MOCK_BIBLES[bibleId];
-    if (!bibleInfo || bibleInfo.lang === "en") {
+    if (bibleInfo && bibleInfo.lang === "en") {
       try {
         const bookName = encodeURIComponent(BOOK_METADATA[bookId].name);
         const fbRes = await fetch(`https://` + `bible-api.com` + `/${bookName}+${chapter}?translation=web`);

@@ -1,13 +1,14 @@
 export const YOUVERSION_CONFIG = {
-  baseUrl: "https://api." + "youversion.com" + "/v1",
+  baseUrl: "https://youversion.com",
   get apiKey() { let k = localStorage.getItem("yv_api_key"); if (!k) { k = prompt("Enter YouVersion API Key:"); if (k) localStorage.setItem("yv_api_key", k.trim()); } return k || ""; },
 };
 
 export const DEFAULT_BIBLES = {
-  111:  { id: 111,  abbr: "NIV",   name: "New International Version", lang: "en" },
-  59:   { id: 59,   abbr: "ESV",   name: "English Standard Version",  lang: "en" },
-  "CZB24": { id: "CZB24", abbr: "CZB24", name: "Contemporary Zulu 2024", lang: "zu" },
-  "OGNT": { id: "OGNT", abbr: "OGNT", name: "Open Greek NT", lang: "el" }
+  111:     { id: 111,     abbr: "NIV",   name: "New International Version", lang: "en" },
+  59:      { id: 59,      abbr: "ESV",   name: "English Standard Version",  lang: "en" },
+  "CZB24": { id: "CZB24", abbr: "CZB24", name: "Contemporary Zulu 2024",    lang: "zu" },
+  1174:    { id: 1174,    abbr: "ZUL59", name: "isiZulu 1959",              lang: "zu" },
+  "OGNT":  { id: "OGNT",  abbr: "OGNT",  name: "Open Greek NT",             lang: "el" }
 };
 
 export const BIBLE_BOOKS = [

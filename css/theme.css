@@ -54,3 +54,7 @@ body.preaching-mode {
   --pill-text: #1b1320;
   --editor-size: 1.45rem;
 }
+
+/* Mobile header & dropdown overflow fix */
+.app-header, #pickerDrawer { max-width: 100vw; box-sizing: border-box; }
+#pickerDrawer select, .app-header select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
