@@ -195,3 +195,34 @@ body.preaching-mode .scripture-pill {
   padding: 2px 8px;
   border-radius: 6px;
 }
+
+/* Sermon structured blocks */
+.editor-surface h1 {
+  display: block;
+  margin: 18px 0 4px;
+  font-size: 1.5em;
+  font-weight: 800;
+  font-style: normal;
+  color: var(--accent);
+  border-bottom: 1.5px solid var(--accent-gold);
+  padding-bottom: 4px;
+}
+.editor-surface h2 {
+  display: block;
+  margin: 4px 0 10px;
+  font-size: 1.18em;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--text-muted);
+}
+.editor-surface p {
+  display: block;
+  margin: 0 0 10px;
+  font-weight: 400;
+  font-style: normal;
+}
+.editor-surface p.section-break {
+  margin-top: 22px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-color);
+}

@@ -77,12 +77,54 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
     setTimeout(() => { if ($("saveStatus")) $("saveStatus").textContent = "Saved"; }, 1200);
   }
 
+  
+  function getCurrentBlockEl() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    let node = sel.anchorNode;
+    const surface = $("sermonEditor");
+    while (node && node !== surface) {
+      if (node.nodeType === 1 && ["H1", "H2", "P", "DIV", "BLOCKQUOTE", "LI"].includes(node.tagName)) {
+        return node;
+      }
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  function clearInlineStyles() {
+    if (document.queryCommandState("bold")) document.execCommand("bold", false, null);
+    if (document.queryCommandState("italic")) document.execCommand("italic", false, null);
+  }
+
+  function applyStructuredBlock(type) {
+    const surface = $("sermonEditor");
+    surface.focus();
+    const tag = type === "TITLE" ? "H1" : type === "SUBTITLE" ? "H2" : "P";
+    document.execCommand("formatBlock", false, tag);
+    clearInlineStyles();
+    const el = getCurrentBlockEl();
+    if (el && el.tagName === "P") el.classList.remove("section-break");
+    saveCurrentSermon();
+    updateToolbarStates();
+  }
+
   function updateToolbarStates() {
-    document.querySelectorAll(".keep-format-bar button[data-cmd]").forEach(btn => {
+    const block = getCurrentBlockEl();
+    const tag = block ? block.tagName : "P";
+    document.querySelectorAll(".keep-format-bar button[data-block]").forEach(btn => {
+      const b = btn.dataset.block;
+      const active = (b === "TITLE" && tag === "H1") || (b === "SUBTITLE" && tag === "H2") || (b === "PARAGRAPH" && (tag === "P" || tag === "DIV"));
+      btn.classList.toggle("active", active);
+    });
+    document.querySelectorAll(".keep-format-bar button[data-block]").forEach(btn => {
+    btn.onmousedown = e => e.preventDefault();
+    btn.onclick = () => applyStructuredBlock(btn.dataset.block);
+  });
+  document.querySelectorAll(".keep-format-bar button[data-cmd]").forEach(btn => {
       const cmd = btn.dataset.cmd;
       if (cmd === "formatBlock") {
-        const currentBlock = (document.queryCommandValue("formatBlock") || "").toUpperCase();
-        btn.classList.toggle("active", currentBlock === btn.dataset.val);
+        btn.classList.toggle("active", tag === btn.dataset.val);
       } else {
         btn.classList.toggle("active", document.queryCommandState(cmd));
       }
@@ -133,6 +175,49 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
   });
 
   $("sermonEditor").addEventListener("input", () => { saveCurrentSermon(); updateToolbarStates(); });
+  $("sermonEditor").addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.shiftKey) return;
+    const block = getCurrentBlockEl();
+    if (!block || !["H1", "H2", "P", "DIV"].includes(block.tagName)) return;
+
+    const text = block.textContent.replace(/\u200B/g, "").trim();
+
+    // Pressing Enter on an empty line (2nd Enter) exits current block into a fresh section
+    if (text === "") {
+      e.preventDefault();
+      const newSec = document.createElement("p");
+      newSec.className = "section-break";
+      newSec.innerHTML = "<br>";
+      block.replaceWith(newSec);
+      const range = document.createRange();
+      range.setStart(newSec, 0);
+      range.collapse(true);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      clearInlineStyles();
+      saveCurrentSermon();
+      updateToolbarStates();
+      return;
+    }
+
+    // Pressing Enter once at the end of a non-empty Title or Subtitle moves cleanly to a new row
+    if (block.tagName === "H1" || block.tagName === "H2") {
+      e.preventDefault();
+      const nextEl = document.createElement("p");
+      nextEl.innerHTML = "<br>";
+      block.insertAdjacentElement("afterend", nextEl);
+      const range = document.createRange();
+      range.setStart(nextEl, 0);
+      range.collapse(true);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      clearInlineStyles();
+      saveCurrentSermon();
+      updateToolbarStates();
+    }
+  });
   $("sermonEditor").addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") parseScriptureReferences(); updateToolbarStates(); });
   $("sermonEditor").addEventListener("mouseup", updateToolbarStates);
   document.addEventListener("selectionchange", () => {
