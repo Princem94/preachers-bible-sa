@@ -81,15 +81,21 @@ async function getOpenGntChapter(bookId, chapter) {
 }
 
 
-const BOOK_NUM_TO_ID = [
-  "","GEN","EXO","LEV","NUM","DEU","JOS","JDG","RUT","1SA","2SA","1KI","2KI","1CH","2CH","EZR","NEH","EST","JOB","PSA","PRO","ECC","SNG","ISA","JER","LAM","EZK","DAN","HOS","JOL","AMO","OBA","JON","MIC","NAM","HAB","ZEP","HAG","ZEC","MAL",
-  "MAT","MRK","LUK","JHN","ACT","ROM","1CO","2CO","GAL","EPH","PHP","COL","1TH","2TH","1TI","2TI","TIT","PHM","HEB","JAS","1PE","2PE","1JN","2JN","3JN","JUD","REV"
-];
+const OSIS_TO_ID = {
+  Gen:"GEN",Exod:"EXO",Lev:"LEV",Num:"NUM",Deut:"DEU",Josh:"JOS",Judg:"JDG",Ruth:"RUT","1Sam":"1SA","2Sam":"2SA",
+  "1Kgs":"1KI","2Kgs":"2KI","1Chr":"1CH","2Chr":"2CH",Ezra:"EZR",Neh:"NEH",Esth:"EST",Job:"JOB",Ps:"PSA",Prov:"PRO",
+  Eccl:"ECC",Song:"SNG",Isa:"ISA",Jer:"JER",Lam:"LAM",Ezek:"EZK",Dan:"DAN",Hos:"HOS",Joel:"JOL",Amos:"AMO",
+  Obad:"OBA",Jonah:"JON",Mic:"MIC",Nah:"NAM",Hab:"HAB",Zeph:"ZEP",Hag:"HAG",Zech:"ZEC",Mal:"MAL",
+  Matt:"MAT",Mark:"MRK",Luke:"LUK",John:"JHN",Acts:"ACT",Rom:"ROM","1Cor":"1CO","2Cor":"2CO",Gal:"GAL",Eph:"EPH",
+  Phil:"PHP",Col:"COL","1Thess":"1TH","2Thess":"2TH","1Tim":"1TI","2Tim":"2TI",Titus:"TIT",Phlm:"PHM",Heb:"HEB",
+  Jas:"JAS","1Pet":"1PE","2Pet":"2PE","1John":"1JN","2John":"2JN","3John":"3JN",Jude:"JUD",Rev:"REV"
+};
+const ID_TO_OSIS = Object.fromEntries(Object.entries(OSIS_TO_ID).map(([k, v]) => [v, k]));
 
 async function getCrossReferences(bookId, chapter, verse) {
-  const bIdx = BOOK_NUM_TO_ID.indexOf(bookId);
-  if (bIdx < 1) return [];
-  const cacheKey = "xref_book_v1_" + bIdx;
+  const osis = ID_TO_OSIS[bookId];
+  if (!osis) return [];
+  const cacheKey = "xref_book_v2_" + osis;
   let bookMap = JSON.parse(localStorage.getItem(cacheKey) || "null");
   if (!bookMap) {
     const host = ["raw", "githubusercontent", "com"].join(".");
@@ -97,8 +103,7 @@ async function getCrossReferences(bookId, chapter, verse) {
     if (!res.ok) throw new Error("Offline");
     const txt = await res.text();
     bookMap = {};
-    const bookName = BOOK_METADATA[bookId].name;
-    const prefix = bookName + ".";
+    const prefix = osis + ".";
     txt.split("\n").forEach(line => {
       if (!line.startsWith(prefix)) return;
       const parts = line.trim().split("\t");
@@ -108,7 +113,9 @@ async function getCrossReferences(bookId, chapter, verse) {
       if (!bookMap[key]) bookMap[key] = [];
       if (bookMap[key].length < 8) bookMap[key].push(parts[1].split("-")[0]);
     });
-    try { localStorage.setItem(cacheKey, JSON.stringify(bookMap)); } catch (e) {}
+    if (Object.keys(bookMap).length) {
+      try { localStorage.setItem(cacheKey, JSON.stringify(bookMap)); } catch (e) {}
+    }
   }
   return bookMap[`${chapter}:${verse}`] || [];
 }
@@ -313,6 +320,8 @@ export function initBiblePane(state, onInsertVerse) {
     const pop = $("versePopover");
     const refTitle = `${BOOK_METADATA[state.bookId].name} ${state.chapter}:${state.selectedVerse} • Cross-Refs`;
     $("popoverRef").textContent = refTitle;
+    $("popoverText").style.maxHeight = "220px";
+    $("popoverText").style.overflowY = "auto";
     $("popoverText").innerHTML = "Loading cross-references...";
     pop.classList.add("visible");
     try {
@@ -324,7 +333,8 @@ export function initBiblePane(state, onInsertVerse) {
       const items = await Promise.all(refs.slice(0, 6).map(async r => {
         const m = r.match(/^(.+?)\.(\d+)\.(\d+)$/);
         if (!m) return "";
-        const targetBook = BIBLE_BOOKS.find(b => b.name.toLowerCase() === m[1].toLowerCase() || b.aliases.includes(m[1].toLowerCase()));
+        const targetId = OSIS_TO_ID[m[1]];
+        const targetBook = targetId ? BIBLE_BOOKS.find(b => b.id === targetId) : BIBLE_BOOKS.find(b => b.name.toLowerCase() === m[1].toLowerCase() || b.aliases.includes(m[1].toLowerCase()));
         if (!targetBook) return `<div style="margin-top:6px;"><strong>${m[1]} ${m[2]}:${m[3]}</strong></div>`;
         const chVerses = await BibleService.getChapter(state.bibleId === "OGNT" ? 111 : state.bibleId, targetBook.id, Number(m[2]));
         const preview = chVerses[m[3]] || "";
