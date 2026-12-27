@@ -202,32 +202,32 @@ async function togglePreachingMode() {
 
 
 
-$("btnNavStudy").onclick = async (e) => {
-  e.preventDefault();
-  state.compareMode = false;
-  if (state.currentPage !== "study") await navigate("study");
-  else if (state.bibleControls) state.bibleControls.renderBible();
-  syncNavState();
-};
+function handleNavClick(target) {
+  if (document.body.classList.contains("preach-mode")) {
+    togglePreachingMode();
+  }
+  if (target === "study") {
+    state.compareMode = false;
+    if (state.currentPage !== "study") navigate("study");
+    else if (state.bibleControls) state.bibleControls.renderBible();
+    syncNavState();
+  } else if (target === "parallel") {
+    state.compareMode = !state.compareMode;
+    if (state.currentPage !== "study") navigate("study");
+    else if (state.bibleControls) state.bibleControls.renderBible();
+    if (state.compareMode && $("pickerDrawer")) $("pickerDrawer").classList.remove("collapsed");
+    syncNavState();
+  } else if (target === "commentary") {
+    navigate("commentary");
+  } else if (target === "sermons") {
+    navigate("sermons");
+  }
+}
 
-$("btnNavCompare").onclick = async (e) => {
-  e.preventDefault();
-  state.compareMode = !state.compareMode;
-  if (state.currentPage !== "study") await navigate("study");
-  else if (state.bibleControls) state.bibleControls.renderBible();
-  if (state.compareMode && $("pickerDrawer")) $("pickerDrawer").classList.remove("collapsed");
-  syncNavState();
-};
-
-$("btnNavCommentary").onclick = (e) => {
-  e.preventDefault();
-  navigate("commentary");
-};
-
-$("btnNavSermons").onclick = (e) => {
-  e.preventDefault();
-  navigate("sermons");
-};
+$("btnNavStudy").onclick = () => handleNavClick("study");
+$("btnNavCompare").onclick = () => handleNavClick("parallel");
+$("btnNavCommentary").onclick = () => handleNavClick("commentary");
+$("btnNavSermons").onclick = () => handleNavClick("sermons");
 
 $("btnTheme").onclick = () => {
   document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -235,20 +235,9 @@ $("btnTheme").onclick = () => {
 $("btnPreachMode").onclick = togglePreachingMode;
 $("btnClosePopover").onclick = () => $("versePopover").classList.remove("visible");
 
-window.addEventListener("hashchange", () => {
-  const target = window.location.hash.replace("#", "");
-  if (target === "parallel") {
-    state.compareMode = true;
-    navigate("study");
-  } else if ((target === "study" || target === "sermons" || target === "commentary") && target !== state.currentPage) {
-    navigate(target);
-  }
-});
-
 loadSermons(state);
 const initHash = window.location.hash.replace("#", "");
 navigate(["sermons", "commentary"].includes(initHash) ? initHash : "study");
-
 
 let preachFontRem = 1.45;
 let timerTargetSec = 1800;
