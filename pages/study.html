@@ -1,8 +1,11 @@
 <main class="workspace" id="workspace">
   <section class="pane bible-pane" id="biblePane">
-    <div class="pill-bar">
+    <div class="pill-bar" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
       <button id="btnPassagePill" class="passage-pill" title="Change Book, Chapter or Verse">
         <span id="passagePillText">John 3 • ESV</span> ▾
+      </button>
+      <button id="btnToggleCommPane" class="passage-pill" title="Open Offline Commentaries for Current Book">
+        📜 <span id="commPillText">Notes</span>
       </button>
     </div>
 
@@ -13,12 +16,21 @@
       <select id="selVerse"><option value="">Verse</option></select>
       <select id="selCompareTranslation" style="display:none;"></select>
     </div>
+    <div id="commentaryDrawer" style="display:none; border-bottom:1px solid rgba(185,163,139,0.28); padding:10px 12px; background:var(--bg-elevated, rgba(0,0,0,0.03)); max-height:54%; overflow-y:auto;">
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
+        <select id="selCommentary" style="flex:1; font-weight:600;"></select>
+        <button id="btnCloseCommDrawer" title="Close Commentary" style="padding:4px 8px;">✕</button>
+      </div>
+      <div id="commAuthorSubtitle" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;"></div>
+      <div id="commBody" style="font-family:var(--font-serif); font-size:0.95rem; line-height:1.6; white-space:pre-line;"></div>
+    </div>
 
     <div class="bible-scroll" id="bibleScroll">
       <div id="bibleContent"></div>
       <div class="verse-action-bar" id="verseActionBar">
         <span id="selectedVerseLabel" style="font-weight:600; font-size:0.85rem;">John 3:16</span>
         <div style="display:flex; gap:6px;">
+          <button id="btnVerseComm" title="Read Commentary on Verse">📜 Comm</button>
           <button id="btnCrossRefs" title="Cross-References">🔗 Refs</button>
           <button id="btnInsertRef">Insert Ref</button>
           <button id="btnInsertFull" class="primary">Insert Verse</button>
