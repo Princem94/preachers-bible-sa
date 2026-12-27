@@ -3,7 +3,7 @@ import { BibleService, initBiblePane } from "./bible.js";
 import { loadSermons, createNewSermon, initEditorPane, exportSermon, parseScriptureReferences } from "./editor.js";
 
 const state = {
-  bibleId: 59, compareBibleId: 111, compareMode: false,
+  bibleId: 59, compareBibleId: "CZB24", compareMode: false,
   ...(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("preacher_last_passage") || "null");

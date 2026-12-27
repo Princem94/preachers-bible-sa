@@ -270,7 +270,7 @@ export function initBiblePane(state, onInsertVerse) {
   function updatePillLabel() {
     const bookName = BOOK_METADATA[state.bookId].name;
     const primaryAbbr = MOCK_BIBLES[state.bibleId]?.abbr || "NIV";
-    const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "ZUL59";
+    const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "CZB24";
     const vSuffix = state.selectedVerse ? `:${state.selectedVerse}` : "";
     $("passagePillText").textContent = state.compareMode
       ? `${bookName} ${state.chapter}${vSuffix} • ${primaryAbbr} vs ${secAbbr}`
@@ -337,7 +337,7 @@ export function initBiblePane(state, onInsertVerse) {
       container.innerHTML = html + `</div>`;
     } else {
       const secVerses = await BibleService.getChapter(state.compareBibleId, state.bookId, state.chapter);
-      const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "ZUL59";
+      const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "CZB24";
       let html = `<div class="compare-grid"><div class="compare-col-header">${primaryAbbr}</div><div class="compare-col-header">${secAbbr}</div></div>`;
       const formatVerseCmp = (vNum, text, vObj) => {
         const words = vObj["__w_" + vNum];
