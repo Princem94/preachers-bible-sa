@@ -135,10 +135,19 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
     if (!bookObj) return;
 
     if (state.preachingMode) {
-      const verses = await BibleService.getChapter(state.bibleId, bookObj.id, chapter);
-      $("popoverRef").textContent = `${bookObj.name} ${chapter}:${verse} (${MOCK_BIBLES[state.bibleId]?.abbr || "NIV"})`;
-      $("popoverText").textContent = verses[verse] || "Verse text not available offline.";
-      $("versePopover").classList.add("visible");
+      let popBibleId = state.bibleId;
+      const renderPop = async () => {
+        const verses = await BibleService.getChapter(popBibleId, bookObj.id, chapter);
+        const abbr = MOCK_BIBLES[popBibleId]?.abbr || "ESV";
+        const altId = popBibleId === "CZB24" ? state.bibleId : "CZB24";
+        const altAbbr = MOCK_BIBLES[altId]?.abbr || "CZB24";
+        $("popoverRef").innerHTML = `${bookObj.name} ${chapter}:${verse} (${abbr}) <button id="btnPopLangToggle" style="margin-left:8px;padding:2px 8px;font-size:0.75rem;border-radius:999px;border:1px solid var(--accent-gold);background:transparent;color:var(--accent-gold);cursor:pointer;">⇄ ${altAbbr}</button>`;
+        $("popoverText").textContent = verses[verse] || "Verse text not available offline.";
+        $("versePopover").classList.add("visible");
+        const toggleBtn = document.getElementById("btnPopLangToggle");
+        if (toggleBtn) toggleBtn.onclick = () => { popBibleId = altId; renderPop(); };
+      };
+      await renderPop();
       return;
     }
     state.bookId = bookObj.id; state.chapter = chapter; $("selBook").value = bookObj.id;

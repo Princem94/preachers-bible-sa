@@ -175,3 +175,23 @@ body, button, input, select {
   justify-self: center;
   text-align-last: center;
 }
+
+/* Preaching Mode Pulpit Enhancements */
+body.preaching-mode {
+  background: #000000 !important;
+  color: #f5f5f0 !important;
+}
+body.preaching-mode #sermonEditor {
+  background: #000000 !important;
+  color: #f5f5f0 !important;
+  line-height: 1.75 !important;
+  letter-spacing: 0.015em;
+  padding: 16px 18px 90px !important;
+}
+body.preaching-mode .scripture-pill {
+  background: rgba(234, 179, 8, 0.22) !important;
+  color: #fde047 !important;
+  border: 1px solid rgba(234, 179, 8, 0.55) !important;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
