@@ -64,9 +64,6 @@
     <div id="sermonEditor" class="editor-surface" contenteditable="true" data-placeholder="Start writing your sermon notes... Type references like John 3:16 or Rom 8:28 to auto-link."></div>
 
     <div class="keep-format-bar collapsed" id="keepFormatBar">
-      <button data-block="TITLE" title="Section Title (Bold H1)">Title</button>
-      <button data-block="SUBTITLE" title="Subtitle (Bold Italic H2)">Subtitle</button>
-      <button data-block="PARAGRAPH" title="Body Paragraph">Paragraph</button>
       <button data-cmd="bold"><b>B</b></button>
       <button data-cmd="italic"><i>I</i></button>
       <button data-cmd="underline"><u>U</u></button>
@@ -75,9 +72,12 @@
       <button id="btnScanRefs" title="Link Scripture References">🔍</button>
     </div>
 
-    <div class="keep-bottom-strip">
+    <div class="keep-bottom-strip" style="gap:5px; overflow-x:auto;">
       <button id="btnToggleFormat" class="keep-aa-btn" title="Text Formatting"><u>A</u>a</button>
       <button id="btnInsertChecklist" class="keep-aa-btn" title="Add Bullet Point">☑</button>
+      <button data-block="TITLE" class="keep-aa-btn block-pill-btn" title="Title (Bold H1)">Title</button>
+      <button data-block="SUBTITLE" class="keep-aa-btn block-pill-btn" title="Subtitle (Bold Italic H2)">Subtitle</button>
+      <button data-block="PARAGRAPH" class="keep-aa-btn block-pill-btn" title="Paragraph (Normal Text)">Paragraph</button>
       <span class="save-status" id="saveStatus">Saved</span>
     </div>
   </section>

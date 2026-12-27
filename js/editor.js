@@ -112,12 +112,12 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
   function updateToolbarStates() {
     const block = getCurrentBlockEl();
     const tag = block ? block.tagName : "P";
-    document.querySelectorAll(".keep-format-bar button[data-block]").forEach(btn => {
+    document.querySelectorAll("button[data-block]").forEach(btn => {
       const b = btn.dataset.block;
       const active = (b === "TITLE" && tag === "H1") || (b === "SUBTITLE" && tag === "H2") || (b === "PARAGRAPH" && (tag === "P" || tag === "DIV"));
       btn.classList.toggle("active", active);
     });
-    document.querySelectorAll(".keep-format-bar button[data-block]").forEach(btn => {
+    document.querySelectorAll("button[data-block]").forEach(btn => {
     btn.onmousedown = e => e.preventDefault();
     btn.onclick = () => applyStructuredBlock(btn.dataset.block);
   });
