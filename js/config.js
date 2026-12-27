@@ -6,7 +6,7 @@ export const YOUVERSION_CONFIG = {
 export const DEFAULT_BIBLES = {
   111:  { id: 111,  abbr: "NIV",   name: "New International Version", lang: "en" },
   59:   { id: 59,   abbr: "ESV",   name: "English Standard Version",  lang: "en" },
-  1174: { id: 1174, abbr: "ZUL59", name: "isiZulu 1959",              lang: "zu" },
+  "CZB24": { id: "CZB24", abbr: "CZB24", name: "Contemporary Zulu 2024", lang: "zu" },
   "OGNT": { id: "OGNT", abbr: "OGNT", name: "Open Greek NT", lang: "el" }
 };
 

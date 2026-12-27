@@ -122,6 +122,17 @@ async function getCrossReferences(bookId, chapter, verse) {
   return bookMap[`${chapter}:${verse}`] || [];
 }
 
+
+let czb24Cache = null;
+async function getCzb24Chapter(bookId, chapter) {
+  if (!czb24Cache) {
+    const res = await fetch("./data/czb24.json");
+    if (!res.ok) return { 1: "Connect to the internet once to load Contemporary Zulu 2024." };
+    czb24Cache = await res.json();
+  }
+  return (czb24Cache[bookId] && czb24Cache[bookId][String(chapter)]) || { 1: "Chapter not found in CZB24." };
+}
+
 export const BibleService = {
   async loadAvailableBibles() {
     try {
@@ -156,6 +167,7 @@ export const BibleService = {
 
   async getChapter(bibleId, bookId, chapter) {
     if (String(bibleId) === "OGNT") return getOpenGntChapter(bookId, chapter);
+    if (String(bibleId) === "CZB24") return getCzb24Chapter(bookId, chapter);
     const key = `${bibleId}.${bookId}.${chapter}`;
     const cached = localStorage.getItem(CACHE_PREFIX + key);
     if (cached) return JSON.parse(cached);
