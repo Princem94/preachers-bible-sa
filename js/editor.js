@@ -126,7 +126,17 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
   $("sermonEditor").addEventListener("input", () => { saveCurrentSermon(); updateToolbarStates(); });
   $("sermonEditor").addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") parseScriptureReferences(); updateToolbarStates(); });
   $("sermonEditor").addEventListener("mouseup", updateToolbarStates);
+  document.addEventListener("selectionchange", () => {
+    const sel = window.getSelection();
+    if (sel && sel.toString().trim().length > 0) {
+      const pop = $("versePopover");
+      if (pop) pop.classList.remove("visible");
+    }
+  });
+
   $("sermonEditor").addEventListener("click", async e => {
+    const sel = window.getSelection();
+    if (sel && sel.toString().trim().length > 0) return;
     if (!e.target.classList.contains("scripture-pill")) return;
     const m = e.target.dataset.ref.match(/^(.+?)\s+(\d+):(\d+)$/);
     if (!m) return;
