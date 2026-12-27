@@ -123,6 +123,15 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
   });
 
   $("btnScanRefs").onclick = () => { parseScriptureReferences(); saveCurrentSermon(); };
+  $("sermonEditor").addEventListener("focus", () => {
+    const grid = $("metadataGrid");
+    const btn = $("btnToggleMeta");
+    if (grid && !grid.classList.contains("collapsed")) {
+      grid.classList.add("collapsed");
+      if (btn) btn.textContent = "▼ Details";
+    }
+  });
+
   $("sermonEditor").addEventListener("input", () => { saveCurrentSermon(); updateToolbarStates(); });
   $("sermonEditor").addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") parseScriptureReferences(); updateToolbarStates(); });
   $("sermonEditor").addEventListener("mouseup", updateToolbarStates);
