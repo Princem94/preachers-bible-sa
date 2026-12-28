@@ -1,3 +1,4 @@
+import { LXX_BIBLE_META, getSweteLxxChapter, bindLxxWordPopovers } from "./lxx.js";
 import { HEBREW_BIBLE_META, getOpenHebrewChapter, bindHebrewWordPopovers } from "./hebrew.js";
 import { getCommentatorsForBook, CommentaryService } from "./commentary.js";
 import { YOUVERSION_CONFIG, MOCK_BIBLES, BIBLE_BOOKS, BOOK_METADATA, MOCK_PASSAGES } from "./config.js";
@@ -173,6 +174,7 @@ export const BibleService = {
   async loadAvailableBibles() {
     delete MOCK_BIBLES[1174];
     MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;
+    MOCK_BIBLES["LXX"] = LXX_BIBLE_META;
     try {
       const res = await fetch(`${YOUVERSION_CONFIG.baseUrl}/bibles?language_ranges[]=en&language_ranges[]=zu`, {
         headers: { "X-YVP-App-Key": YOUVERSION_CONFIG.apiKey, "Accept": "application/json" }
@@ -193,10 +195,12 @@ export const BibleService = {
     } catch (e) { console.warn("Using default Bibles:", e.message); }
     delete MOCK_BIBLES[1174];
     MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;
+    MOCK_BIBLES["LXX"] = LXX_BIBLE_META;
   },
   async getChapter(bibleId, bookId, chapter) {
     if (String(bibleId) === "OGNT") return getOpenGntChapter(bookId, chapter);
     if (String(bibleId) === "OHB") return getOpenHebrewChapter(bookId, chapter);
+    if (String(bibleId) === "LXX") return getSweteLxxChapter(bookId, chapter);
     
     if (String(bibleId) === "CZB24") return getCzb24Chapter(bookId, chapter);
     const key = `${bibleId}.${bookId}.${chapter}`;
@@ -247,6 +251,7 @@ export function initBiblePane(state, onInsertVerse) {
   function rebuildTranslationSelects() {
     delete MOCK_BIBLES[1174];
     MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;
+    MOCK_BIBLES["LXX"] = LXX_BIBLE_META;
     const cur1 = state.bibleId, cur2 = state.compareBibleId;
     $("selTranslation").innerHTML = "";
     $("selCompareTranslation").innerHTML = "";

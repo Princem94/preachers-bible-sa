@@ -7,7 +7,7 @@ export const DEFAULT_BIBLES = {
   111:     { id: 111,     abbr: "NIV",   name: "New International Version", lang: "en" },
   59:      { id: 59,      abbr: "ESV",   name: "English Standard Version",  lang: "en" },
   "CZB24": { id: "CZB24", abbr: "CZB24", name: "Contemporary Zulu 2024",    lang: "zu" },
-  "OGNT":  { id: "OGNT",  abbr: "OGNT",  name: "Open Greek NT",             lang: "el" }, "OHB": { id: "OHB", abbr: "OHB", name: "Open Scriptures Hebrew Bible (WLC)", lang: "he" }
+  "OGNT":  { id: "OGNT",  abbr: "OGNT",  name: "Open Greek NT",             lang: "el" }, "OHB": { id: "OHB", abbr: "OHB", name: "Open Scriptures Hebrew Bible (WLC)", lang: "he" }, "LXX": { id: "LXX", abbr: "LXX", name: "Swete's Septuagint (LXX)", lang: "el" }
 };
 
 export const BIBLE_BOOKS = [
