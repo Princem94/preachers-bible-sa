@@ -1,3 +1,4 @@
+import { HEBREW_BIBLE_META, getOpenHebrewChapter, bindHebrewWordPopovers } from "./hebrew.js";
 import { getCommentatorsForBook, CommentaryService } from "./commentary.js";
 import { YOUVERSION_CONFIG, MOCK_BIBLES, BIBLE_BOOKS, BOOK_METADATA, MOCK_PASSAGES } from "./config.js";
 
@@ -177,31 +178,13 @@ export const BibleService = {
       if (!res.ok) return;
       const json = await res.json();
       const list = json.data || json.bibles || [];
-      const zuBibles = list.filter(b => (b.language?.iso_639_1 || b.language?.id || "").startsWith("zu"));
-      if (zuBibles.length && !zuBibles.some(b => Number(b.id) === 1174)) {
-        const firstZu = zuBibles[0];
-        MOCK_BIBLES[1174] = {
-          id: firstZu.id,
-          abbr: firstZu.abbreviation || firstZu.local_abbreviation || "ZUL59",
-          name: firstZu.title || firstZu.local_title || "isiZulu",
-          lang: "zu"
-        };
-      }
-      list.forEach(b => {
-        if (b.id && (b.abbreviation || b.title)) {
-          MOCK_BIBLES[b.id] = {
-            id: b.id,
-            abbr: b.abbreviation || b.local_abbreviation || `YV${b.id}`,
-            name: b.title || b.local_title || b.abbreviation,
-            lang: b.language?.iso_639_1 || "en"
-          };
-        }
-      });
+      delete MOCK_BIBLES[1174]; MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;);
     } catch (e) { console.warn("Using default Bibles:", e.message); }
   },
 
   async getChapter(bibleId, bookId, chapter) {
     if (String(bibleId) === "OGNT") return getOpenGntChapter(bookId, chapter);
+    if (String(bibleId) === "OHB") return getOpenHebrewChapter(bookId, chapter);
     
     if (String(bibleId) === "CZB24") return getCzb24Chapter(bookId, chapter);
     const key = `${bibleId}.${bookId}.${chapter}`;
@@ -346,7 +329,7 @@ export function initBiblePane(state, onInsertVerse) {
       };
       for (const [vNum, text] of Object.entries(primaryVerses)) {
         if (vNum.startsWith("__w_")) continue;
-        html += `<span class="verse-item" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${formatVerse(vNum, text, primaryVerses)} </span>`;
+        html += `<span class="verse-item${String(state.bibleId) === "OHB" ? " hebrew-verse" : ""}" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${formatVerse(vNum, text, primaryVerses)} </span>`;
       }
       container.innerHTML = html + `</div>`;
     } else {
