@@ -262,6 +262,24 @@ body.preaching-mode .scripture-pill {
 }
 
 
+/* Commentary mobile action bar */
+@media (max-width: 768px) {
+  #commPageSubtitle {
+    display: none !important;
+  }
+  #commPageMeta > div {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px !important;
+  }
+  #commPageMeta > div button {
+    flex: 1;
+    padding: 8px 12px !important;
+    font-size: 0.84rem !important;
+    text-align: center;
+  }
+}
+
 /* Greek Floater & Large Screen */
 #versePopover {
   max-height: none !important;
