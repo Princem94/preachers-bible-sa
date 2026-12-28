@@ -1,4 +1,4 @@
-const CACHE_NAME = "preachers-bible-sa-comm-1798443253376";
+const CACHE_NAME = "preachers-bible-sa-mlg-1798448931259";
 
 const ASSETS_TO_CACHE = [
   './',
@@ -20,20 +20,7 @@ const ASSETS_TO_CACHE = [
 ,
   "./data/greek-lexicon.json"
 ,
-  "./data/czb24.json",
-  "./data/commentaries/cal.json",
-  "./data/commentaries/cat.json",
-  "./data/commentaries/cfc.json",
-  "./data/commentaries/dav.json",
-  "./data/commentaries/jbp.json",
-  "./data/commentaries/joc.json",
-  "./data/commentaries/jtc.json",
-  "./data/commentaries/mhm.json",
-  "./data/commentaries/mlg.json",
-  "./data/commentaries/nlp.json",
-  "./data/commentaries/ryl.json",
-  "./data/commentaries/spe.json",
-  "./data/commentaries/wen.json"
+  "./data/czb24.json"
 ];
 
 self.addEventListener('install', (event) => {

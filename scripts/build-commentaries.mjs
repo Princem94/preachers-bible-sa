@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 const BOOKS = [
   ["GEN","genesis",50],["EXO","exodus",40],["LEV","leviticus",27],["NUM","numbers",36],
@@ -25,6 +26,8 @@ const ALL_IDS = BOOKS.map(b => b[0]);
 
 const COMMENTATORS = [
   { id: "mhm", name: "Matthew Henry", books: ALL_IDS },
+  { id: "mpc", name: "Matthew Poole", books: ALL_IDS },
+  { id: "gcc", name: "John Gill", books: ALL_IDS },
   { id: "cal", name: "John Calvin", books: ALL_IDS.filter(b => !["JDG","RUT","1SA","2SA","1KI","2KI","1CH","2CH","EZR","NEH","EST","JOB","PRO","ECC","SNG","2JN","3JN","REV"].includes(b)) },
   { id: "spe", name: "Charles Spurgeon", books: ALL_IDS },
   { id: "wen", name: "John Wesley", books: ALL_IDS },
@@ -39,83 +42,96 @@ const COMMENTATORS = [
   { id: "cfc", name: "The Church Fathers", books: ALL_IDS.filter(b => b !== "REV") }
 ];
 
-function stripTags(html) {
+function cleanText(html) {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, "")
     .replace(/<style[\s\S]*?<\/style>/gi, "")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
+    .replace(/&#x200[B-D];|&#x2060;|&nbsp;/gi, " ")
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, "&")
-    .replace(/&#39;/g, "'")
-    .replace(/&rsquo;|&lsquo;/g, "'")
-    .replace(/&rdquo;|&ldquo;/g, '"')
+    .replace(/&#039;|&apos;/g, "'")
+    .replace(/&mdash;/g, "—")
+    .replace(/&ndash;/g, "–")
+    .replace(/Back to top/gi, "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function parseChapterHtml(html) {
   const entries = {};
-  const blockRegex = /<div[^>]*class="[^"]*(?:commentaries-entry|entry)[^"]*"[^>]*>([\s\S]*?)<\/div>\s*(?=<div[^>]*class="[^"]*(?:commentaries-entry|entry)|<\/article|<\/main)/gi;
-  let m;
-  while ((m = blockRegex.exec(html)) !== null) {
-    const chunk = m[1];
-    const hMatch = chunk.match(/<(?:h[2-4]|strong)[^>]*>([\s\S]*?)<\/(?:h[2-4]|strong)>/i);
-    const title = hMatch ? stripTags(hMatch[1]) : "";
-    const vMatch = title.match(/(?:verse|v\.?|:)\s*(\d+)/i) || title.match(/\b(\d+)\b/);
+  const splitParts = html.split(/<div[^>]*class="[^"]*commentaries-entry[^"]*"[^>]*>/i).slice(1);
+  for (const part of splitParts) {
+    const chunk = part.split(/<div[^>]*class="[^"]*(?:footer|nav|breadcrumb|ad-|sidebar|related)[^"]*"/i)[0];
+    const hMatch = chunk.match(/<(?:h[2-4]|strong|span)[^>]*>([\s\S]*?)<\/(?:h[2-4]|strong|span)>/i);
+    const title = hMatch ? cleanText(hMatch[1]) : "";
+    const vMatch = title.match(/(?:verse|v\.?|:)\s*(\d+)/i) || title.match(/^(\d+)\b/);
     const key = vMatch ? vMatch[1] : "intro";
-    const text = stripTags(chunk);
-    if (text.length > 15) {
-      entries[key] = entries[key] ? `${entries[key]}\n\n${text}` : text;
+    const text = cleanText(chunk);
+    if (text.length > 25) {
+      entries[key] = entries[key] ? entries[key] + "\n\n" + text : text;
     }
   }
   if (Object.keys(entries).length === 0) {
-    const pMatches = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
-      .map(x => stripTags(x[1]))
-      .filter(t => t.length > 45 && !t.includes("StudyLight.org"));
+    const mainArea = (html.match(/<(?:main|article)[^>]*>([\s\S]*?)<\/(?:main|article)>/i) || ["", html])[1];
+    const pMatches = [...mainArea.matchAll(/<(?:p|blockquote|li)[^>]*>([\s\S]*?)<\/(?:p|blockquote|li)>/gi)]
+      .map(x => cleanText(x[1]))
+      .filter(t => t.length > 35 && !/StudyLight\.org|Privacy Policy|Terms of Use|Cookie/i.test(t));
     if (pMatches.length) entries["chapter"] = pMatches.join("\n\n");
   }
   return entries;
 }
 
-const filterComm = process.argv[2]; // optional: e.g. "joc" or "HEB"
-const targetComms = filterComm && COMMENTATORS.some(c => c.id === filterComm)
-  ? COMMENTATORS.filter(c => c.id === filterComm)
+function fetchUrlCurl(url) {
+  return execFileSync("curl", ["-sL", "-A", "Mozilla/5.0", "--max-time", "20", url], {
+    encoding: "utf8",
+    maxBuffer: 15 * 1024 * 1024
+  });
+}
+
+const arg1 = process.argv[2]?.toLowerCase();
+const arg2 = process.argv[3]?.toUpperCase();
+const targetComms = arg1 && COMMENTATORS.some(c => c.id === arg1)
+  ? COMMENTATORS.filter(c => c.id === arg1)
   : COMMENTATORS;
-const filterBook = filterComm && ALL_IDS.includes(filterComm.toUpperCase())
-  ? filterComm.toUpperCase()
-  : (process.argv[3] ? process.argv[3].toUpperCase() : null);
+const filterBook = arg1 && ALL_IDS.includes(arg1.toUpperCase())
+  ? arg1.toUpperCase()
+  : (arg2 && ALL_IDS.includes(arg2) ? arg2 : null);
+
+fs.mkdirSync(path.join("data", "commentaries"), { recursive: true });
 
 for (const comm of targetComms) {
-  const outPath = path.join("data", "commentaries", `${comm.id}.json`);
+  const outPath = path.join("data", "commentaries", comm.id + ".json");
   const existing = fs.existsSync(outPath) ? JSON.parse(fs.readFileSync(outPath, "utf8")) : {};
   const booksToFetch = BOOKS.filter(([id]) => comm.books.includes(id) && (!filterBook || id === filterBook));
-
   if (!booksToFetch.length) continue;
-  console.log(`\n=== ${comm.name} (${comm.id}) ===`);
 
+  console.log("\n=== " + comm.name + " (" + comm.id + ") ===");
   for (const [bookId, slug, chapters] of booksToFetch) {
     if (!existing[bookId]) existing[bookId] = {};
     for (let ch = 1; ch <= chapters; ch++) {
       if (existing[bookId][ch] && Object.keys(existing[bookId][ch]).length > 0) continue;
-      const url = new URL(["", "commentaries", "eng", comm.id, slug + "-" + ch + ".html"].join("/"), "https://studylight.org").href;
+      const url = new URL(["","commentaries","eng",comm.id,slug+"-"+ch+".html"].join("/"),"https://www.studylight.org").href;
       try {
-        const res = await fetch(url);
-        if (res.status === 429) { process.stdout.write("[429 pause]"); await new Promise(r => setTimeout(r, 15000)); ch--; continue; }
-        if (!res.ok) { process.stdout.write("x" + res.status); continue; }
-        const html = await res.text();
+        const html = fetchUrlCurl(url);
+        if (!html || html.includes("404 Not Found") || html.includes("Page Not Found")) {
+          process.stdout.write("x");
+          continue;
+        }
         const parsed = parseChapterHtml(html);
         if (Object.keys(parsed).length > 0) {
           existing[bookId][ch] = parsed;
-          process.stdout.write(`.`);
+          process.stdout.write(".");
+        } else {
+          process.stdout.write("?");
         }
-        await new Promise(r => setTimeout(r, 650));
+        await new Promise(r => setTimeout(r, 350));
       } catch {
-        process.stdout.write(`!`);
+        process.stdout.write("!");
       }
     }
     fs.writeFileSync(outPath, JSON.stringify(existing));
-    console.log(` ${bookId} done`);
+    console.log(" " + bookId + " done");
   }
 }
-console.log("\nAll requested offline commentaries saved to data/commentaries/!");
+console.log("\nDone!");
