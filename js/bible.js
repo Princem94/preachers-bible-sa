@@ -416,7 +416,7 @@ export function initBiblePane(state, onInsertVerse) {
     if (!bodyEl) return;
     const data = await CommentaryService.getChapter(comm.id, state.bookId, state.chapter);
     if (!data) {
-      bodyEl.innerHTML = `<div style="font-size:0.85rem;color:var(--text-muted);">Offline bundle <code>data/commentaries/${comm.id}.json</code> not generated for ${bookName} ${state.chapter} yet. Run <code>node scripts/build-commentaries.mjs ${comm.id} ${state.bookId}</code> in terminal.</div>`;
+      bodyEl.innerHTML = `<div style="font-size:0.85rem;color:var(--text-muted);">Commentary notes for ${bookName} ${state.chapter} are not available yet.</div>`;
       return;
     }
     let html = "";
