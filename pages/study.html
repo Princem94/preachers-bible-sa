@@ -28,15 +28,17 @@
     <div class="bible-scroll" id="bibleScroll">
       <div id="bibleContent"></div>
       <div class="verse-action-bar" id="verseActionBar">
-        <span id="selectedVerseLabel" style="font-weight:600; font-size:0.85rem;">John 3:16</span>
-        <div style="display:flex; gap:6px;">
-          <button id="btnVerseComm" title="Read Commentary on Verse">📜 Comm</button>
-          <button id="btnCrossRefs" title="Cross-References">🔗 Refs</button>
-          <button id="btnInsertRef">Insert Ref</button>
-          <button id="btnInsertFull" class="primary">Insert Verse</button>
-          <button id="btnCloseVerseBar" aria-label="Close" title="Dismiss" style="padding:4px 8px; opacity:0.85;">✕</button>
-        </div>
-      </div>
+    <div class="verse-bar-header" id="verseBarDragHandle">
+      <span id="selectedVerseLabel" style="font-weight:700; font-size:0.88rem; letter-spacing:0.2px;">John 3:16</span>
+      <button type="button" id="btnCloseVerseBar" aria-label="Close" title="Dismiss">✕</button>
+    </div>
+    <div class="verse-bar-actions">
+      <button type="button" id="btnVerseComm" title="Read Commentary on Verse">📜 Comm</button>
+      <button type="button" id="btnCrossRefs" title="Cross-References">🔗 Refs</button>
+      <button type="button" id="btnInsertRef">Insert Ref</button>
+      <button type="button" id="btnInsertFull" class="primary">Insert Verse</button>
+    </div>
+  </div>
     </div>
   </section>
 

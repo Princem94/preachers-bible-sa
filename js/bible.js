@@ -508,6 +508,7 @@ export function initBiblePane(state, onInsertVerse) {
 
   $("btnInsertRef").onclick = () => onInsertVerse(false);
     if ($("btnCloseVerseBar")) $("btnCloseVerseBar").onclick = () => selectVerse(null);
+  initDraggableVerseBar();
   $("btnInsertFull").onclick = () => onInsertVerse(true);
 
   populateChapters();
@@ -515,4 +516,39 @@ export function initBiblePane(state, onInsertVerse) {
     if (state.selectedVerse) selectVerse(state.selectedVerse, true);
   });
   return { populateChapters, renderBible, selectVerse };
+}
+
+function initDraggableVerseBar() {
+  const bar = document.getElementById("verseActionBar");
+  const handle = document.getElementById("verseBarDragHandle") || bar;
+  if (!bar || !handle || bar.dataset.dragInit === "1") return;
+  bar.dataset.dragInit = "1";
+  let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+  handle.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    dragging = true;
+    const rect = bar.getBoundingClientRect();
+    bar.style.left = rect.left + "px";
+    bar.style.top = rect.top + "px";
+    bar.style.bottom = "auto";
+    bar.style.right = "auto";
+    bar.style.transform = "none";
+    startX = e.clientX;
+    startY = e.clientY;
+    origLeft = rect.left;
+    origTop = rect.top;
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const maxX = Math.max(8, window.innerWidth - bar.offsetWidth - 8);
+    const maxY = Math.max(8, window.innerHeight - bar.offsetHeight - 8);
+    const nx = Math.min(maxX, Math.max(8, origLeft + (e.clientX - startX)));
+    const ny = Math.min(maxY, Math.max(8, origTop + (e.clientY - startY)));
+    bar.style.left = nx + "px";
+    bar.style.top = ny + "px";
+  });
+  const stopDrag = () => { dragging = false; };
+  handle.addEventListener("pointerup", stopDrag);
+  handle.addEventListener("pointercancel", stopDrag);
 }

@@ -348,3 +348,50 @@ body.preaching-mode .scripture-pill {
 .heb-word:hover, .heb-word:active {
   background: rgba(185, 163, 139, 0.28);
 }
+
+/* Upgraded Draggable Verse Action Pill */
+#verseActionBar.verse-action-bar {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  padding: 11px 14px 13px !important;
+  border-radius: 18px !important;
+  max-width: min(94vw, 430px) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35) !important;
+}
+#verseActionBar .verse-bar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#verseActionBar .verse-bar-header:active {
+  cursor: grabbing;
+}
+#verseActionBar #btnCloseVerseBar {
+  padding: 4px 9px !important;
+  border-radius: 999px !important;
+  font-size: 0.8rem !important;
+  line-height: 1.1 !important;
+  flex-shrink: 0;
+}
+#verseActionBar .verse-bar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+#verseActionBar .verse-bar-actions button {
+  flex: 1 1 auto;
+  padding: 8px 10px !important;
+  border-radius: 11px !important;
+  font-size: 0.8rem !important;
+  white-space: nowrap;
+  text-align: center;
+}
