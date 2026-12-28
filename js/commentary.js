@@ -5,8 +5,7 @@ const ALL_66 = Object.keys(BOOK_METADATA);
 export const COMMENTARIES = [
   { id: "mhm", name: "Matthew Henry", work: "Complete Commentary on the Whole Bible", books: ALL_66 },
   { id: "mpc", name: "Matthew Poole", work: "English Annotations on the Holy Bible", books: ALL_66 },
-  { id: "mlg", name: "Martin Luther", work: "Commentary on Selected Bible Passages", books: ALL_66 },
-  { id: "ryl", name: "J.C. Ryle", work: "Expository Thoughts on the Gospels", books: ["MAT", "MRK", "LUK", "JHN"] }
+  { id: "mlg", name: "Martin Luther", work: "Commentary on Selected Bible Passages", books: ALL_66 }
 ];
 
 export const COMMENTATORS = COMMENTARIES;

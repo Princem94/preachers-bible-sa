@@ -260,3 +260,30 @@ body.preaching-mode .scripture-pill {
 .comm-floating-send:active {
   transform: scale(0.97);
 }
+
+/* Greek Floater & Large Screen */
+#versePopover {
+  max-height: 46vh !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#versePopover > div:first-child {
+  cursor: grab;
+  touch-action: none;
+}
+@media (min-width: 769px) {
+  .workspace { display: grid !important; grid-template-columns: 1fr 1fr; max-width: 1520px; margin: 0 auto; width: 100%; }
+  .bible-pane { height: auto !important; border-right: 1px solid var(--border-color); }
+  .split-resizer { display: none !important; }
+  #pickerDrawer { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 16px; }
+  #pickerDrawer.collapsed { display: none !important; }
+  #pickerDrawer select { width: auto !important; max-width: 220px !important; }
+  #versePopover { max-width: 440px; max-height: 58vh !important; bottom: 72px; right: 24px; }
+  .sermons-page { max-width: 920px; padding: 28px; }
+}
+@media (min-width: 1100px) {
+  .workspace { grid-template-columns: 1.08fr 0.92fr; }
+  .sermon-list { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  #commPageReader { max-width: 920px; margin: 0 auto; }
+}

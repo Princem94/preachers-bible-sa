@@ -378,3 +378,25 @@ document.addEventListener("selectionchange", () => {
   const txt = s && !s.isCollapsed ? s.toString().replace(/\s+/g, " ").trim() : "";
   if (txt.length >= 3) window._lastCommHighlight = txt;
 });
+
+function initPopoverDrag() {
+  const pop = document.getElementById("versePopover");
+  if (!pop || pop.dataset.dragReady) return;
+  pop.dataset.dragReady = "1";
+  let sx = 0, sy = 0, sl = 0, st = 0, active = false;
+  pop.addEventListener("pointerdown", e => {
+    if (e.target.closest("button, a, input, select")) return;
+    const r = pop.getBoundingClientRect();
+    if (e.clientY - r.top > 44) return;
+    active = true; sx = e.clientX; sy = e.clientY; sl = r.left; st = r.top;
+    pop.style.right = "auto"; pop.style.bottom = "auto";
+    pop.style.left = sl + "px"; pop.style.top = st + "px";
+  });
+  window.addEventListener("pointermove", e => {
+    if (!active) return;
+    pop.style.left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, sl + e.clientX - sx)) + "px";
+    pop.style.top = Math.max(8, Math.min(window.innerHeight - 60, st + e.clientY - sy)) + "px";
+  });
+  window.addEventListener("pointerup", () => active = false);
+}
+initPopoverDrag();
