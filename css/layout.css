@@ -263,14 +263,34 @@ body.preaching-mode .scripture-pill {
 
 /* Greek Floater & Large Screen */
 #versePopover {
-  max-height: 46vh !important;
-  overflow-y: auto !important;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
+  max-height: 52vh !important;
+  display: none;
+  flex-direction: column;
+  overflow: hidden !important;
+}
+#versePopover.visible {
+  display: flex !important;
 }
 #versePopover > div:first-child {
+  flex-shrink: 0;
   cursor: grab;
   touch-action: none;
+}
+#popoverText {
+  flex: 1 1 auto;
+  max-height: 38vh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-right: 6px;
+}
+#popoverText::-webkit-scrollbar {
+  width: 5px;
+}
+#popoverText::-webkit-scrollbar-thumb {
+  background: var(--accent-gold, #B9A38B);
+  border-radius: 4px;
 }
 @media (min-width: 769px) {
   .workspace { display: grid !important; grid-template-columns: 1fr 1fr; max-width: 1520px; margin: 0 auto; width: 100%; }
