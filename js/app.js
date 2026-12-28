@@ -9,7 +9,7 @@ const state = {
     try {
       const saved = JSON.parse(localStorage.getItem("preacher_last_passage") || "null");
       if (saved && saved.bookId && saved.chapter) {
-        return { bookId: saved.bookId, chapter: Number(saved.chapter), selectedVerse: saved.verse || null };
+        return { bookId: saved.bookId, chapter: Number(saved.chapter), selectedVerse: saved.verse || null, commentaryId: saved.commentaryId || "mhm" };
       }
     } catch (e) {}
     return { bookId: "JHN", chapter: 3, selectedVerse: null };
@@ -27,6 +27,9 @@ function syncNavState() {
 }
 
 async function navigate(page) {
+  if (state.activeEditorControls && typeof state.activeEditorControls.saveCurrentSermon === "function") {
+    state.activeEditorControls.saveCurrentSermon();
+  }
   state.currentPage = page;
   window.location.hash = page;
   syncNavState();
@@ -35,7 +38,7 @@ async function navigate(page) {
   const res = await fetch(`./pages/${page}.html`);
   $("pageContainer").innerHTML = await res.text();
   if (page !== "study") {
-    initEditorPane(state, state.bibleControls, () => navigate("sermons"));
+    state.activeEditorControls = initEditorPane(state, state.bibleControls, () => navigate("sermons"));
     if ($("biblePane")) $("biblePane").style.height = page === "commentary" ? "58%" : "52%";
     let dragSplit = false;
     if ($("splitResizer")) $("splitResizer").addEventListener("pointerdown", () => dragSplit = true);
@@ -64,6 +67,7 @@ async function navigate(page) {
       if (editorControls) editorControls.saveCurrentSermon();
     });
     editorControls = initEditorPane(state, state.bibleControls, () => navigate("sermons"));
+    state.activeEditorControls = editorControls;
 
     let dragging = false;
     $("splitResizer").addEventListener("pointerdown", () => dragging = true);
@@ -101,7 +105,7 @@ async function navigate(page) {
     };
 
     const renderFullComm = async () => {
-      localStorage.setItem("preacher_last_passage", JSON.stringify({ bookId: state.bookId, chapter: state.chapter, verse: state.selectedVerse || null }));
+      localStorage.setItem("preacher_last_passage", JSON.stringify({ bookId: state.bookId, chapter: state.chapter, verse: state.selectedVerse || null, commentaryId: state.commentaryId || "mhm" }));
       const list = getCommentatorsForBook(state.bookId);
       const comm = list.find(c => c.id === state.commentaryId) || list[0];
       const bookName = BOOK_METADATA[state.bookId].name;
@@ -195,6 +199,12 @@ async function navigate(page) {
 
   } else if (page === "sermons") {
     renderSermonList();
+    if ($("sermonEditor")) {
+      $("sermonEditor").addEventListener("input", () => renderSermonList($("sermonSearch")?.value || ""));
+    }
+    ["metaTitle", "metaSeries", "metaDate", "metaPassage"].forEach(id => {
+      if ($(id)) $(id).addEventListener("input", () => renderSermonList($("sermonSearch")?.value || ""));
+    });
     $("sermonSearch").oninput = (e) => renderSermonList(e.target.value);
     $("btnNewSermon").onclick = () => { createNewSermon(state, false); navigate("study"); };
     $("btnExportMd").onclick = () => exportSermon(state, "md");

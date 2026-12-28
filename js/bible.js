@@ -317,8 +317,7 @@ export function initBiblePane(state, onInsertVerse) {
       localStorage.setItem("preacher_last_passage", JSON.stringify({
         bookId: state.bookId,
         chapter: state.chapter,
-        verse: state.selectedVerse || null
-      }));
+        verse: state.selectedVerse || null, commentaryId: state.commentaryId || "mhm" }));
     } catch (e) {}
   }
 
@@ -454,7 +453,7 @@ export function initBiblePane(state, onInsertVerse) {
   syncBookCommentators();
   if ($("btnToggleCommPane")) $("btnToggleCommPane").onclick = () => setCommDrawer(!commDrawerOpen, state.selectedVerse);
   if ($("btnCloseCommDrawer")) $("btnCloseCommDrawer").onclick = () => setCommDrawer(false);
-  if ($("selCommentary")) $("selCommentary").onchange = e => { state.commentaryId = e.target.value; renderCommentaryDrawer(state.selectedVerse); };
+  if ($("selCommentary")) $("selCommentary").onchange = e => { state.commentaryId = e.target.value; saveLastPassage(); renderCommentaryDrawer(state.selectedVerse); };
   if ($("btnVerseComm")) $("btnVerseComm").onclick = () => setCommDrawer(true, state.selectedVerse);
 
   $("selBook").onchange = e => { state.bookId = e.target.value; state.chapter = 1; populateChapters(); syncBookCommentators(); renderBible(); if (commDrawerOpen) renderCommentaryDrawer(null); };
