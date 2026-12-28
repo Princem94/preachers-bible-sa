@@ -99,37 +99,7 @@ async function navigate(page) {
       if (!data) {
         reader.innerHTML = `<div style="padding:12px 0;color:var(--text-muted);">Offline bundle <code>data/commentaries/${comm.id}.json</code> not generated for <strong>${bookName} ${state.chapter}</strong> yet.<br><br>Run in Acode terminal:<br><code>node scripts/build-commentaries.mjs ${comm.id} ${state.bookId}</code></div>`;
         return;
-    const existingSend = document.querySelector("#fullCommContent button");
-    if (existingSend && existingSend.textContent.includes("Send to Sermon")) {
-      existingSend.classList.add("comm-floating-send");
-      const origClick = existingSend.onclick;
-      existingSend.onclick = async (e) => {
-        const selObj = window.getSelection();
-        const highlighted = selObj ? selObj.toString().replace(/\s+/g, " ").trim() : "";
-        if ((highlighted || window._lastCommHighlight).length >= 3) {
-          selObj.removeAllRanges();
-          const author = $("fullCommSelect")?.selectedOptions[0]?.textContent.split("—")[0].trim() || "Commentary";
-          const book = $("fullCommBook")?.value || state.book || "";
-          const ch = $("fullCommChapter")?.value || state.chapter || "";
-          if (state.currentPage !== "study") await navigate("study");
-          setTimeout(() => {
-            const editor = $("sermonEditor");
-            if (!editor) return;
-            editor.focus();
-            const bq = document.createElement("blockquote");
-            bq.innerHTML = `"${highlighted || window._lastCommHighlight}" — <strong>${author} • ${book} ${ch}</strong>`;
-            const p = document.createElement("p");
-            p.innerHTML = "<br>";
-            editor.appendChild(bq);
-            editor.appendChild(p);
-            editor.dispatchEvent(new Event("input", { bubbles: true }));
-            p.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          }, 80);
-          return;
-        }
-        if (origClick) origClick.call(existingSend, e);
-      };
-    }
+    
       }
 
       let html = `<h2 style="margin:0 0 12px;font-size:1.25rem;color:var(--accent-gold);">${comm.name} — ${bookName} ${state.chapter}</h2>`;
@@ -170,6 +140,45 @@ async function navigate(page) {
     selCh.onchange = () => { state.chapter = Number(selCh.value); state.selectedVerse = null; renderFullComm(); };
     selAu.onchange = () => { state.commentaryId = selAu.value; renderFullComm(); };
     $("btnCommJumpToBible").onclick = () => navigate("study");
+  if ($("btnHeaderAddToSermon")) {
+    $("btnHeaderAddToSermon").onmousedown = e => e.preventDefault();
+    $("btnHeaderAddToSermon").onclick = async () => {
+      const selObj = window.getSelection();
+      const liveSel = selObj && !selObj.isCollapsed ? selObj.toString().replace(/\s+/g, " ").trim() : "";
+      const chosenText = (liveSel.length >= 3 ? liveSel : (window._lastCommHighlight || "")).trim();
+
+      const list = getCommentatorsForBook(state.bookId);
+      const comm = list.find(c => c.id === state.commentaryId) || list[0];
+      const bookName = BOOK_METADATA[state.bookId]?.name || state.bookId;
+      const citation = `${comm?.name || "Commentary"} • ${bookName} ${state.chapter}${state.selectedVerse ? ":" + state.selectedVerse : ""}`;
+
+      let quote = chosenText;
+      if (!quote) {
+        const firstArt = document.querySelector("#commPageReader article div:last-child");
+        const raw = firstArt ? firstArt.textContent.replace(/\s+/g, " ").trim() : "";
+        quote = raw.slice(0, 650) + (raw.length > 650 ? "..." : "");
+      }
+      if (!quote) return;
+
+      window._lastCommHighlight = "";
+      if (selObj) selObj.removeAllRanges();
+
+      await navigate("study");
+      setTimeout(() => {
+        const editor = $("sermonEditor");
+        if (!editor) return;
+        editor.focus();
+        const bq = document.createElement("blockquote");
+        bq.innerHTML = `“${quote}” — <strong>${citation}</strong>`;
+        const p = document.createElement("p");
+        p.innerHTML = "<br>";
+        editor.appendChild(bq);
+        editor.appendChild(p);
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+        p.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 80);
+    };
+  }
 
   } else if (page === "sermons") {
     renderSermonList();
