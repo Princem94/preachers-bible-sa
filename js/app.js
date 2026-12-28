@@ -31,8 +31,22 @@ async function navigate(page) {
   window.location.hash = page;
   syncNavState();
 
+  if ($("versePopover")) $("versePopover").classList.remove("visible");
   const res = await fetch(`./pages/${page}.html`);
   $("pageContainer").innerHTML = await res.text();
+  if (page !== "study") {
+    initEditorPane(state, state.bibleControls, () => navigate("sermons"));
+    if ($("biblePane")) $("biblePane").style.height = page === "commentary" ? "58%" : "52%";
+    let dragSplit = false;
+    if ($("splitResizer")) $("splitResizer").addEventListener("pointerdown", () => dragSplit = true);
+    window.addEventListener("pointermove", e => {
+      if (!dragSplit || !$("workspace") || !$("biblePane")) return;
+      const r = $("workspace").getBoundingClientRect();
+      const pct = ((e.clientY - r.top) / r.height) * 100;
+      if (pct > 18 && pct < 85) $("biblePane").style.height = `${pct}%`;
+    });
+    window.addEventListener("pointerup", () => dragSplit = false);
+  }
 
   if (page === "study") {
     let editorControls = null;
@@ -163,7 +177,6 @@ async function navigate(page) {
       window._lastCommHighlight = "";
       if (selObj) selObj.removeAllRanges();
 
-      await navigate("study");
       setTimeout(() => {
         const editor = $("sermonEditor");
         if (!editor) return;
