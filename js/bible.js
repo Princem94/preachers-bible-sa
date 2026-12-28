@@ -171,6 +171,8 @@ async function lookupGreekDef(lemma) {
 
 export const BibleService = {
   async loadAvailableBibles() {
+    delete MOCK_BIBLES[1174];
+    MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;
     try {
       const res = await fetch(`${YOUVERSION_CONFIG.baseUrl}/bibles?language_ranges[]=en&language_ranges[]=zu`, {
         headers: { "X-YVP-App-Key": YOUVERSION_CONFIG.apiKey, "Accept": "application/json" }
@@ -178,10 +180,20 @@ export const BibleService = {
       if (!res.ok) return;
       const json = await res.json();
       const list = json.data || json.bibles || [];
-      delete MOCK_BIBLES[1174]; MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;);
+      list.forEach(b => {
+        if (b.id && Number(b.id) !== 1174 && (b.abbreviation || b.title) && String(b.abbreviation).toUpperCase() !== "ZUL59") {
+          MOCK_BIBLES[b.id] = {
+            id: b.id,
+            abbr: b.abbreviation || b.local_abbreviation || `YV${b.id}`,
+            name: b.title || b.local_title || b.abbreviation,
+            lang: b.language?.iso_639_1 || "en"
+          };
+        }
+      });
     } catch (e) { console.warn("Using default Bibles:", e.message); }
+    delete MOCK_BIBLES[1174];
+    MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;
   },
-
   async getChapter(bibleId, bookId, chapter) {
     if (String(bibleId) === "OGNT") return getOpenGntChapter(bookId, chapter);
     if (String(bibleId) === "OHB") return getOpenHebrewChapter(bookId, chapter);
@@ -232,6 +244,8 @@ export function initBiblePane(state, onInsertVerse) {
   const $ = (id) => document.getElementById(id);
 
   function rebuildTranslationSelects() {
+    delete MOCK_BIBLES[1174];
+    MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;
     const cur1 = state.bibleId, cur2 = state.compareBibleId;
     $("selTranslation").innerHTML = "";
     $("selCompareTranslation").innerHTML = "";
@@ -343,7 +357,7 @@ export function initBiblePane(state, onInsertVerse) {
       };
       for (const [vNum, text] of Object.entries(primaryVerses)) {
         if (vNum.startsWith("__w_")) continue;
-        html += `<div class="compare-row"><div class="verse-item" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${formatVerseCmp(vNum, text, primaryVerses)}</div><div class="verse-item" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${secVerses[vNum] ? formatVerseCmp(vNum, secVerses[vNum], secVerses) : "—"}</div></div>`;
+        html += `<div class="compare-row"><div class="verse-item${String(state.bibleId) === "OHB" ? " hebrew-verse" : ""}" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${formatVerseCmp(vNum, text, primaryVerses)}</div><div class="verse-item${String(state.compareBibleId) === "OHB" ? " hebrew-verse" : ""}" data-verse="${vNum}"><sup class="verse-num">${vNum}</sup>${secVerses[vNum] ? formatVerseCmp(vNum, secVerses[vNum], secVerses) : "—"}</div></div>`;
       }
       container.innerHTML = html;
     }
