@@ -242,6 +242,7 @@ export const BibleService = {
 
 export function initBiblePane(state, onInsertVerse) {
   const $ = (id) => document.getElementById(id);
+  bindHebrewWordPopovers($("bibleContent"), (v, s) => selectVerse(v, s));
 
   function rebuildTranslationSelects() {
     delete MOCK_BIBLES[1174];
