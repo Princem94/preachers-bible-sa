@@ -518,16 +518,25 @@ export function initBiblePane(state, onInsertVerse) {
   return { populateChapters, renderBible, selectVerse };
 }
 
+
 function initDraggableVerseBar() {
   const bar = document.getElementById("verseActionBar");
   const handle = document.getElementById("verseBarDragHandle") || bar;
   if (!bar || !handle || bar.dataset.dragInit === "1") return;
   bar.dataset.dragInit = "1";
+
+  // Prevent touches/clicks inside the pill from bubbling to #bibleScroll and dismissing it
+  bar.addEventListener("click", e => e.stopPropagation());
+  bar.addEventListener("pointerdown", e => e.stopPropagation());
+
   let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
   handle.addEventListener("pointerdown", e => {
     if (e.target.closest("button")) return;
+    e.preventDefault();
+    e.stopPropagation();
     dragging = true;
     const rect = bar.getBoundingClientRect();
+    bar.style.position = "fixed";
     bar.style.left = rect.left + "px";
     bar.style.top = rect.top + "px";
     bar.style.bottom = "auto";
@@ -537,10 +546,11 @@ function initDraggableVerseBar() {
     startY = e.clientY;
     origLeft = rect.left;
     origTop = rect.top;
-    handle.setPointerCapture(e.pointerId);
+    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
   });
   handle.addEventListener("pointermove", e => {
     if (!dragging) return;
+    e.preventDefault();
     const maxX = Math.max(8, window.innerWidth - bar.offsetWidth - 8);
     const maxY = Math.max(8, window.innerHeight - bar.offsetHeight - 8);
     const nx = Math.min(maxX, Math.max(8, origLeft + (e.clientX - startX)));
@@ -548,7 +558,11 @@ function initDraggableVerseBar() {
     bar.style.left = nx + "px";
     bar.style.top = ny + "px";
   });
-  const stopDrag = () => { dragging = false; };
+  const stopDrag = e => {
+    if (!dragging) return;
+    dragging = false;
+    try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
   handle.addEventListener("pointerup", stopDrag);
   handle.addEventListener("pointercancel", stopDrag);
 }
