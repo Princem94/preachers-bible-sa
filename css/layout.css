@@ -261,32 +261,27 @@ body.preaching-mode .scripture-pill {
   transform: scale(0.97);
 }
 
+
 /* Greek Floater & Large Screen */
 #versePopover {
-  max-height: 52vh !important;
-  display: none;
-  flex-direction: column;
-  overflow: hidden !important;
-}
-#versePopover.visible {
-  display: flex !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 #versePopover > div:first-child {
-  flex-shrink: 0;
   cursor: grab;
   touch-action: none;
 }
 #popoverText {
-  flex: 1 1 auto;
-  max-height: 38vh !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
+  display: block !important;
+  max-height: 30vh !important;
+  overflow-y: scroll !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
   padding-right: 6px;
 }
 #popoverText::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 #popoverText::-webkit-scrollbar-thumb {
   background: var(--accent-gold, #B9A38B);
@@ -299,7 +294,8 @@ body.preaching-mode .scripture-pill {
   #pickerDrawer { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 16px; }
   #pickerDrawer.collapsed { display: none !important; }
   #pickerDrawer select { width: auto !important; max-width: 220px !important; }
-  #versePopover { max-width: 440px; max-height: 58vh !important; bottom: 72px; right: 24px; }
+  #versePopover { max-width: 440px; bottom: 72px; right: 24px; }
+  #popoverText { max-height: 44vh !important; }
   .sermons-page { max-width: 920px; padding: 28px; }
 }
 @media (min-width: 1100px) {
