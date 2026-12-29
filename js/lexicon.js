@@ -6,7 +6,7 @@ const normGreek = (s) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/ς/g, "σ")
-    .replace(/[^α-ω]/gi, "")
+    .replace(/[^α-ωΑ-Ω]/g, "")
     .toLowerCase();
 
 const normHebrew = (s) =>

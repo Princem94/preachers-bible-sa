@@ -481,11 +481,20 @@ export function initBiblePane(state, onInsertVerse) {
         const pop = $("versePopover");
         if (pop && $("popoverRef") && $("popoverText")) {
           $("popoverRef").textContent = `${gw.textContent}  •  Lemma: ${gw.dataset.lemma}`;
-          $("popoverText").innerHTML = `<div style="font-size:0.8rem;color:var(--accent-gold);margin-bottom:4px;">${gw.dataset.morph}</div><div id="lexDefBody">Loading definition...</div>`;
-          pop.classList.add("visible");
-          const def = (await LexiconService.lookup(gw.dataset.lemma))?.d;
-          const defEl = document.getElementById("lexDefBody");
-          if (defEl) defEl.textContent = def || "Lexicon entry loading or root form not indexed.";
+      const defEl = document.getElementById("lexDefBody");
+      if (defEl) defEl.textContent = "Loading definition...";
+      try {
+        const entry = await LexiconService.lookup(gw.textContent, gw.dataset.lemma);
+        if (defEl) {
+          if (entry) {
+            defEl.innerHTML = `<div style="margin-bottom:4px;"><strong>${entry.s}</strong> • <span style="font-size:1.05rem;">${entry.l}</span> <em>(${entry.t})</em></div><div>${entry.d}</div>`;
+          } else {
+            defEl.textContent = "Lexicon entry not found for " + (gw.dataset.lemma || gw.textContent);
+          }
+        }
+      } catch (err) {
+        if (defEl) defEl.textContent = "Offline cache pending — reload once online to cache Greek lexicon.";
+      }
         }
       });
     });
