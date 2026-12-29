@@ -1,7 +1,5 @@
 
 const OFFLINE_BIBLE_FILES = {
-  "111": "./data/bibles/asv.json",
-  "59": "./data/bibles/asv.json",
   "1": "./data/bibles/kjv.json",
   "KJV": "./data/bibles/kjv.json",
   "ASV": "./data/bibles/asv.json",
@@ -199,32 +197,7 @@ async function lookupGreekDef(lemma) {
 }
 
 export const BibleService = {
-  async loadAvailableBibles() {
-    delete MOCK_BIBLES[1174];
-    MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;
-    MOCK_BIBLES["LXX"] = LXX_BIBLE_META;
-    try {
-      const res = await fetch(`${YOUVERSION_CONFIG.baseUrl}/bibles?language_ranges[]=en&language_ranges[]=zu`, {
-        headers: { "X-YVP-App-Key": YOUVERSION_CONFIG.apiKey, "Accept": "application/json" }
-      });
-      if (!res.ok) return;
-      const json = await res.json();
-      const list = json.data || json.bibles || [];
-      list.forEach(b => {
-        if (b.id && Number(b.id) !== 1174 && (b.abbreviation || b.title) && String(b.abbreviation).toUpperCase() !== "ZUL59") {
-          MOCK_BIBLES[b.id] = {
-            id: b.id,
-            abbr: b.abbreviation || b.local_abbreviation || `YV${b.id}`,
-            name: b.title || b.local_title || b.abbreviation,
-            lang: b.language?.iso_639_1 || "en"
-          };
-        }
-      });
-    } catch (e) { console.warn("Using default Bibles:", e.message); }
-    delete MOCK_BIBLES[1174];
-    MOCK_BIBLES["OHB"] = HEBREW_BIBLE_META;
-    MOCK_BIBLES["LXX"] = LXX_BIBLE_META;
-  },
+  async loadAvailableBibles() { return; },
   async getChapter(bibleId, bookId, chapter) {
     const bundled = await loadOfflineBundleChapter(bibleId, bookId, chapter);
     if (bundled) return bundled;

@@ -1,13 +1,11 @@
 export const YOUVERSION_CONFIG = {
   baseUrl: "https://youversion.com",
-  get apiKey() { let k = localStorage.getItem("yv_api_key"); if (!k) { k = prompt("Enter YouVersion API Key:"); if (k) localStorage.setItem("yv_api_key", k.trim()); } return k || ""; },
+  get apiKey() { let k = localStorage.getItem("yv_api_key"); if (!k) { k = prompt("Enter YouVersion API Key:"); if (k) localStorage.setItem("yv_api_key", k.trim()); } return k || ""; }
 };
 
 export const DEFAULT_BIBLES = {
   "KJV":   { id: "KJV",   abbr: "KJV",   name: "King James Version",       lang: "en" },
   "ASV":   { id: "ASV",   abbr: "ASV",   name: "American Standard Version", lang: "en" },
-  111:     { id: 111,     abbr: "NIV",   name: "New International Version", lang: "en" },
-  59:      { id: 59,      abbr: "ESV",   name: "English Standard Version",  lang: "en" },
   "CZB24": { id: "CZB24", abbr: "CZB24", name: "Contemporary Zulu 2024",    lang: "zu" },
   "OGNT":  { id: "OGNT",  abbr: "OGNT",  name: "Open Greek NT",             lang: "el" }, "OHB": { id: "OHB", abbr: "OHB", name: "Open Scriptures Hebrew Bible (WLC)", lang: "he" }, "LXX": { id: "LXX", abbr: "LXX", name: "Swete's Septuagint (LXX)", lang: "el" }
 };
@@ -87,20 +85,6 @@ export const BOOK_METADATA = Object.fromEntries(BIBLE_BOOKS.map(b => [b.id, b]))
 export const MOCK_BIBLES = { ...DEFAULT_BIBLES };
 
 export const MOCK_PASSAGES = {
-  "111.JHN.3": {
-    1: "Now there was a Pharisee, a man named Nicodemus who was a member of the Jewish ruling council.",
-    2: "He came to Jesus at night and said, “Rabbi, we know that you are a teacher who has come from God. For no one could perform the signs you are doing if God were not with him.”",
-    3: "Jesus replied, “Very truly I tell you, no one can see the kingdom of God unless they are born again.”",
-    16: "For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.",
-    17: "For God did not send his Son into the world to condemn the world, but to save the world through him."
-  },
-  "59.JHN.3": {
-    1: "Now there was a man of the Pharisees named Nicodemus, a ruler of the Jews.",
-    2: "This man came to Jesus by night and said to him, “Rabbi, we know that you are a teacher come from God, for no one can do these signs that you do unless God is with him.”",
-    3: "Jesus answered him, “Truly, truly, I say to you, unless one is born again he cannot see the kingdom of God.”",
-    16: "For God so loved the world, that he gave his only Son, that whoever believes in him should not perish but have eternal life.",
-    17: "For God did not send his Son into the world to condemn the world, but in order that the world might be saved through him."
-  },
   "1174.JHN.3": {
     1: "Kwakukhona umuntu wabaFarisi ogama lakhe linguNikodemu, isikhulu sabaJuda.",
     2: "Lowo weza kuJesu ebusuku, wathi kuye: “Rabi, siyazi ukuthi ungumfundisi ovele kuNkulunkulu; ngokuba akakho ongenza lezi zibonakaliso ozenzayo, uma uNkulunkulu engenaye.”",

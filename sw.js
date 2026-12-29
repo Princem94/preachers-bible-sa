@@ -1,4 +1,4 @@
-const CACHE_NAME = "preachers-bible-sa-asv-kjv-default-1798513184586";
+const CACHE_NAME = "preachers-bible-sa-no-esv-niv-1798513429766";
 
 const ASSETS_TO_CACHE = [
   './',
