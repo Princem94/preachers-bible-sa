@@ -1,8 +1,11 @@
-const CACHE_NAME = "preachers-bible-sa-balanced-1798516175028";
+const CACHE_NAME = "preachers-bible-sa-lexicon-1798516699575";
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  "./data/lexicon/hebrew.json",
+  "./data/lexicon/greek.json",
+  "./js/lexicon.js",
   "./data/commentaries/wen.json",
   "./data/commentaries/spe.json",
   "./data/commentaries/nlp.json",

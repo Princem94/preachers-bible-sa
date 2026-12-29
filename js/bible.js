@@ -1,3 +1,4 @@
+import { LexiconService } from "./lexicon.js";
 
 let offlineLxxCache = null;
 async function getOfflineLxxChapter(bookId, chapter) {
@@ -437,9 +438,9 @@ export function initBiblePane(state, onInsertVerse) {
           $("popoverRef").textContent = `${gw.textContent}  •  Lemma: ${gw.dataset.lemma}`;
           $("popoverText").innerHTML = `<div style="font-size:0.8rem;color:var(--accent-gold);margin-bottom:4px;">${gw.dataset.morph}</div><div id="lexDefBody">Loading definition...</div>`;
           pop.classList.add("visible");
-          const def = await lookupGreekDef(gw.dataset.lemma);
+          const def = (await LexiconService.lookup(gw.dataset.lemma))?.d;
           const defEl = document.getElementById("lexDefBody");
-          if (defEl) defEl.textContent = def || "No lexicon entry found.";
+          if (defEl) defEl.textContent = def || "Lexicon entry loading or root form not indexed.";
         }
       });
     });
