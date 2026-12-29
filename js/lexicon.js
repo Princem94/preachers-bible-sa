@@ -39,7 +39,7 @@ function greekStemCandidates(normWord) {
   for (const suf of suffixes) {
     if (normWord.length > suf.length + 2 && normWord.endsWith(suf)) {
       const stem = normWord.slice(0, -suf.length);
-      out.push(stem + "οσ", stem + "ω", stem + "ον", stem + "η", stem + "α", stem + "ισ", stem);
+      out.push(stem + "οσ", stem + "ησ", stem + "ω", stem + "ον", stem + "η", stem + "α", stem + "ισ", stem + "ευσ", stem);
     }
   }
   return [...new Set(out)];
