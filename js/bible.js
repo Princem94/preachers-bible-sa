@@ -248,15 +248,6 @@ async function lookupGreekDef(lemma) {
 export const BibleService = {
   async loadAvailableBibles() { return; },
   async getChapter(bibleId, bookId, chapter) {
-    const isLxx = String(bibleId).toUpperCase() === "LXX" || MOCK_BIBLES[bibleId]?.abbr === "LXX";
-    const maybeWrapLxx = (obj) => {
-      if (!isLxx || !obj || typeof obj !== "object") return obj;
-      const out = {};
-      for (const [v, val] of Object.entries(obj)) {
-        out[v] = String(val).includes("greek-word") ? val : wrapGreekTokens(val);
-      }
-      return out;
-    };
     if (String(bibleId) === "LXX") {
       const lxxCh = await getOfflineLxxChapter(bookId, chapter);
       if (lxxCh) return lxxCh;
@@ -282,7 +273,7 @@ export const BibleService = {
     if (String(bibleId) === "CZB24") return getCzb24Chapter(bookId, chapter);
     const key = `${bibleId}.${bookId}.${chapter}`;
     const cached = localStorage.getItem(CACHE_PREFIX + key);
-    if (cached) return maybeWrapLxx(JSON.parse(cached));
+    if (cached) return JSON.parse(cached);
 
     try {
       const actualId = MOCK_BIBLES[bibleId]?.id || bibleId;
@@ -481,20 +472,11 @@ export function initBiblePane(state, onInsertVerse) {
         const pop = $("versePopover");
         if (pop && $("popoverRef") && $("popoverText")) {
           $("popoverRef").textContent = `${gw.textContent}  •  Lemma: ${gw.dataset.lemma}`;
-      const defEl = document.getElementById("lexDefBody");
-      if (defEl) defEl.textContent = "Loading definition...";
-      try {
-        const entry = await LexiconService.lookup(gw.textContent, gw.dataset.lemma);
-        if (defEl) {
-          if (entry) {
-            defEl.innerHTML = `<div style="margin-bottom:4px;"><strong>${entry.s}</strong> • <span style="font-size:1.05rem;">${entry.l}</span> <em>(${entry.t})</em></div><div>${entry.d}</div>`;
-          } else {
-            defEl.textContent = "Lexicon entry not found for " + (gw.dataset.lemma || gw.textContent);
-          }
-        }
-      } catch (err) {
-        if (defEl) defEl.textContent = "Offline cache pending — reload once online to cache Greek lexicon.";
-      }
+          $("popoverText").innerHTML = `<div style="font-size:0.8rem;color:var(--accent-gold);margin-bottom:4px;">${gw.dataset.morph}</div><div id="lexDefBody">Loading definition...</div>`;
+          pop.classList.add("visible");
+          const def = (await LexiconService.lookup(gw.dataset.lemma))?.d;
+          const defEl = document.getElementById("lexDefBody");
+          if (defEl) defEl.textContent = def || "Lexicon entry loading or root form not indexed.";
         }
       });
     });
