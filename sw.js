@@ -1,4 +1,4 @@
-const CACHE_NAME = "preachers-bible-sa-offline-v1";
+const CACHE_NAME = "preachers-bible-sa-offline-v7";
 
 const CORE_SHELL = [
   "./",
@@ -13,6 +13,7 @@ const CORE_SHELL = [
   "./pages/sermons.html",
   "./pages/commentary.html",
   "./js/app.js",
+  "./js/highlights.js",
   "./js/ai-study.js",
   "./js/bible.js",
   "./js/commentary.js",

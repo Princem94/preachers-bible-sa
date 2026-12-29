@@ -1,3 +1,4 @@
+import { initVerseHighlighter } from "./highlights.js";
 import { initBibleAiDrawer } from "./ai-study.js";
 import { getCommentatorsForBook, CommentaryService } from "./commentary.js";
 import { MOCK_BIBLES, BIBLE_BOOKS, BOOK_METADATA } from "./config.js";
@@ -426,3 +427,5 @@ function initPopoverDrag() {
 initPopoverDrag();
 
 initBibleAiDrawer(state, () => document.getElementById("sermonEditor"));
+
+initVerseHighlighter(state);

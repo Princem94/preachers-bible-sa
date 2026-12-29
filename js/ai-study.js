@@ -73,6 +73,14 @@ export function initBibleAiDrawer(state, getEditorFn) {
   async function getLocalCommentaryContext() {
     const comms = getCommentatorsForBook(state.bookId);
     const snippets = [];
+    for (const [label, path] of [["KJV","data/bibles/kjv.json"],["ASV","data/bibles/asv.json"],["CZB24","data/czb24.json"],["Greek","data/bibles/ognt.json"]]) {
+      const bData = await fetch(path).then(r => r.ok ? r.json() : null).catch(() => null);
+      const chData = bData?.[state.bookId]?.[String(state.chapter)];
+      if (!chData) continue;
+      const v = state.selectedVerse ? String(state.selectedVerse) : "1";
+      const txt = chData[v] || Object.entries(chData).slice(0, 3).map(([k, val]) => k + ":" + val).join(" ");
+      if (txt) snippets.push(`[${label}]: ${txt.slice(0, 400)}`);
+    }
     for (const c of comms.slice(0, 3)) {
       const ch = await CommentaryService.getChapter(c.id, state.bookId, state.chapter);
       if (!ch) continue;
@@ -111,7 +119,8 @@ export function initBibleAiDrawer(state, getEditorFn) {
         data = null;
       }
       if (!data) throw new Error(lastErr);
-      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response.";
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const reply = parts.map(p => p.text || "").join("").trim() || "No response.";
       chatHistory.push({ role: "model", parts: [{ text: reply }] });
       loadingEl.parentElement.remove();
       appendMsg(reply, "bot", true);
