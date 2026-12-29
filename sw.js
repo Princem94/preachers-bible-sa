@@ -1,8 +1,10 @@
-const CACHE_NAME = "preachers-bible-sa-lxx-stem-1798520291658";
+const CACHE_NAME = "preachers-bible-sa-fast-1798521186305";
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  "./data/xrefs.json",
+  "./js/fast-cache.js",
   "./data/lexicon/hebrew.json",
   "./data/lexicon/greek.json",
   "./js/lexicon.js",

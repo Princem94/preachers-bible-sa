@@ -1,3 +1,4 @@
+import { FastCache } from "./fast-cache.js";
 import { LexiconService } from "./lexicon.js";
 
 let offlineLxxCache = null;
@@ -170,34 +171,13 @@ const TSV_BOOK_TO_ID = {
 };
 const ID_TO_TSV_BOOK = Object.fromEntries(Object.entries(TSV_BOOK_TO_ID).map(([k, v]) => [v, k]));
 
+let xrefsCache = null;
 async function getCrossReferences(bookId, chapter, verse) {
-  const bk = ID_TO_TSV_BOOK[bookId];
-  if (!bk) return [];
-  const cacheKey = "xref_tsv_v1_" + bk;
-  let bookMap = JSON.parse(localStorage.getItem(cacheKey) || "null");
-  if (!bookMap) {
-    const host = ["raw", "githubusercontent", "com"].join(".");
-    const res = await fetch(`https://${host}/CrossReferences-org/bible-cross-references/main/tsv/crossreferences_bsb.tsv`);
-    if (!res.ok) throw new Error("Offline");
-    const txt = await res.text();
-    bookMap = {};
-    txt.split("\n").forEach(line => {
-      const cols = line.split("\t");
-      if (cols.length < 5 || cols[0] !== bk) return;
-      const key = cols[1] + ":" + cols[2];
-      if (!bookMap[key]) bookMap[key] = [];
-      cols[4].split("|").forEach(ref => {
-        const clean = ref.trim();
-        if (clean && !bookMap[key].includes(clean) && bookMap[key].length < 8) {
-          bookMap[key].push(clean);
-        }
-      });
-    });
-    if (Object.keys(bookMap).length) {
-      try { localStorage.setItem(cacheKey, JSON.stringify(bookMap)); } catch (e) {}
-    }
+  if (!xrefsCache) {
+    const res = await fetch("./data/xrefs.json");
+    if (res.ok) xrefsCache = await res.json();
   }
-  return bookMap[`${chapter}:${verse}`] || [];
+  return xrefsCache?.[bookId]?.[`${chapter}:${verse}`] || [];
 }
 
 
@@ -284,7 +264,7 @@ export const BibleService = {
         const data = await res.json();
         const parsed = parseHtmlToVerses(data.content || data.data?.content || "");
         if (Object.keys(parsed).length > 0) {
-          localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(parsed));
+          FastCache.set(CACHE_PREFIX + key, parsed);
           return parsed;
         }
       }
@@ -301,7 +281,7 @@ export const BibleService = {
           const verses = {};
           (fbData.verses || []).forEach(v => { verses[v.verse] = v.text.replace(/\s+/g, " ").trim(); });
           if (Object.keys(verses).length > 0) {
-            localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(verses));
+            FastCache.set(CACHE_PREFIX + key, verses);
             return verses;
           }
         }

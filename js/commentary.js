@@ -1,3 +1,4 @@
+import { FastCache } from "./fast-cache.js";
 import { BOOK_METADATA } from "./config.js";
 
 const ALL_66 = Object.keys(BOOK_METADATA);
@@ -18,6 +19,8 @@ const memoryCache = {};
 export const CommentaryService = {
   async getChapter(commId, bookId, chapter) {
     try {
+      const fastHit = await FastCache.get(`comm:${commId}:${bookId}:${chapter}`);
+      if (fastHit) return fastHit;
       if (!memoryCache[commId]) {
         if (commId === "mlg") {
           const parts = await Promise.all(
@@ -39,7 +42,9 @@ export const CommentaryService = {
           memoryCache[commId] = await res.json();
         }
       }
-      return memoryCache[commId]?.[bookId]?.[String(chapter)] || null;
+      const chData = memoryCache[commId]?.[bookId]?.[String(chapter)] || null;
+      if (chData) FastCache.set(`comm:${commId}:${bookId}:${chapter}`, chData);
+      return chData;
     } catch {
       return null;
     }
