@@ -31,7 +31,11 @@ for (const line of txt.split("\n")) {
   if (cols.length < 5) continue;
   const bookId = TSV_BOOK_TO_ID[cols[0].trim()];
   if (!bookId) continue;
-  const key = `${cols[1].trim()}:${cols[2].trim()}`;
+  const ch = cols[1].trim();
+  const vs = cols[2].trim();
+  if (!ch || !vs) continue;
+
+  const key = `${ch}:${vs}`;
   if (!xrefs[bookId]) xrefs[bookId] = {};
   if (!xrefs[bookId][key]) {
     xrefs[bookId][key] = [];
@@ -45,23 +49,16 @@ for (const line of txt.split("\n")) {
   }
 }
 
+if (verseCount < 20000) throw new Error(`Expected >25,000 verses, got ${verseCount}`);
+
 const outPath = path.join("data", "xrefs.json");
 fs.writeFileSync(outPath, JSON.stringify(xrefs));
 const mb = (fs.statSync(outPath).size / 1024 / 1024).toFixed(2);
 console.log(`✓ Saved ${outPath} (${Object.keys(xrefs).length} books, ${verseCount} verses, ${mb} MB)`);
+console.log("✓ Sample 2 John 1:1:", xrefs["2JN"]?.["1:1"]);
+console.log("✓ Sample 2 John 1:3:", xrefs["2JN"]?.["1:3"]);
 
-// Wire offline data/xrefs.json into js/bible.js
-let bibleJs = fs.readFileSync("js/bible.js", "utf8");
-const offlineXrefFn = `let xrefsCache = null;
-async function getCrossReferences(bookId, chapter, verse) {
-  if (!xrefsCache) {
-    const res = await fetch("./data/xrefs.json");
-    if (res.ok) xrefsCache = await res.json();
-  }
-  return xrefsCache?.[bookId]?.[\`\${chapter}:\${verse}\`] || [];
-}`;
-
-bibleJs = bibleJs.replace(/async function getCrossReferences\(bookId, chapter, verse\)\s*\{[\s\S]*?return bookMap\[[^\]]+\]\s*\|\|\s*\[\];\s*\}/, offlineXrefFn);
-fs.writeFileSync("js/bible.js", bibleJs);
-execSync("node --check js/bible.js");
-console.log("✓ Wired offline data/xrefs.json into js/bible.js");
+let sw = fs.readFileSync("sw.js", "utf8");
+sw = sw.replace(/const CACHE_NAME\s*=\s*['"][^'"]+['"];/, `const CACHE_NAME = "preachers-bible-sa-xrefs-${Date.now()}";`);
+fs.writeFileSync("sw.js", sw);
+execSync("node --check sw.js");
