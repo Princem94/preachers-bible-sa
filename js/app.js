@@ -1,3 +1,4 @@
+import { initBibleAiDrawer } from "./ai-study.js";
 import { getCommentatorsForBook, CommentaryService } from "./commentary.js";
 import { MOCK_BIBLES, BIBLE_BOOKS, BOOK_METADATA } from "./config.js";
 import { BibleService, initBiblePane } from "./bible.js";
@@ -423,3 +424,5 @@ function initPopoverDrag() {
   window.addEventListener("pointerup", () => active = false);
 }
 initPopoverDrag();
+
+initBibleAiDrawer(state, () => document.getElementById("sermonEditor"));

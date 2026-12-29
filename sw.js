@@ -1,111 +1,98 @@
-const CACHE_NAME = "preachers-bible-sa-v1.4.0-final-1798522908382";
+const CACHE_NAME = "preachers-bible-sa-offline-v1";
 
-const ASSETS_TO_CACHE = [
-  './',
-  './index.html',
-  "./data/xrefs.json",
+const CORE_SHELL = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon.svg",
+  "./css/theme.css",
+  "./css/layout.css",
+  "./pages/study.html",
+  "./pages/sermons.html",
+  "./pages/commentary.html",
+  "./js/app.js",
+  "./js/ai-study.js",
+  "./js/bible.js",
+  "./js/commentary.js",
+  "./js/config.js",
+  "./js/editor.js",
   "./js/fast-cache.js",
-  "./data/lexicon/hebrew.json",
-  "./data/lexicon/greek.json",
+  "./js/hebrew.js",
   "./js/lexicon.js",
-  "./data/commentaries/wen.json",
-  "./data/commentaries/spe.json",
-  "./data/commentaries/nlp.json",
-  "./data/commentaries/mpc.json",
-  "./data/commentaries/mlg-3.json",
-  "./data/commentaries/mlg-2.json",
-  "./data/commentaries/mlg-1.json",
-  "./data/commentaries/mhm.json",
-  "./data/commentaries/jtc.json",
-  "./data/commentaries/joc.json",
-  "./data/commentaries/jbp.json",
-  "./data/commentaries/gcc.json",
-  "./data/commentaries/dav.json",
-  "./data/commentaries/cfc.json",
-  "./data/commentaries/cat.json",
-  "./data/commentaries/cal.json",
-  "./data/bibles/lxx.json",
-  "./data/bibles/ohb.json",
-  "./data/bibles/ognt.json",
-  "./data/bibles/kjv.json",
-  "./data/bibles/asv.json",
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './icon.svg',
-  './css/theme.css',
-  './css/layout.css',
-  './pages/study.html',
-  './pages/sermons.html',
-  './pages/commentary.html',
-  './js/app.js',
-  './js/bible.js',
-  './js/commentary.js',
-  './js/config.js',
-  './js/editor.js'
-,
-  "./data/greek-lexicon.json"
-,
-  "./data/czb24.json"
+  "./js/lxx.js"
 ];
 
-self.addEventListener('install', (event) => {
+const DATA_ASSETS = [
+  "./data/czb24.json",
+  "./data/xrefs.json",
+  "./data/bibles/asv.json",
+  "./data/bibles/kjv.json",
+  "./data/bibles/ognt.json",
+  "./data/bibles/ohb.json",
+  "./data/bibles/lxx.json",
+  "./data/lexicon/greek.json",
+  "./data/lexicon/hebrew.json",
+  "./data/commentaries/mhm.json",
+  "./data/commentaries/mpc.json",
+  "./data/commentaries/joc.json",
+  "./data/commentaries/mlg-1.json",
+  "./data/commentaries/mlg-2.json",
+  "./data/commentaries/mlg-3.json",
+  "./data/commentaries/mlg-4.json"
+];
+self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(CORE_SHELL.map((u) => cache.add(u).catch(() => null)));
+      Promise.allSettled(DATA_ASSETS.map((u) => cache.add(u).catch(() => null)));
+    })
   );
   self.skipWaiting();
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (!url.origin.startsWith(self.location.origin)) return;
 
-  const isCodeFile =
-    event.request.mode === 'navigate' ||
-    url.pathname.endsWith('.html') ||
-    url.pathname.endsWith('.css') ||
-    url.pathname.endsWith('.js');
-
-  if (isCodeFile) {
+  if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put("./index.html", copy));
           }
-          return networkResponse;
+          return res;
         })
-        .catch(() =>
-          caches.match(event.request, { ignoreSearch: true }).then(
-            (cachedResponse) => cachedResponse || caches.match('./index.html')
-          )
-        )
+        .catch(() => caches.match("./index.html"))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse;
-      return fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
-        }
-        return networkResponse;
-      });
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+      const netFetch = fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || netFetch;
     })
   );
 });

@@ -22,6 +22,7 @@
     <div class="header-right">
       <button id="btnFontDown" class="preach-only" style="display:none;" title="Smaller Text">A-</button>
       <button id="btnFontUp" class="preach-only" style="display:none;" title="Larger Text">A+</button>
+      <button id="btnOpenAiStudy" class="hide-in-preach icon-btn" title="Bible Study AI">✨ AI</button>
       <button id="btnTheme" class="hide-in-preach icon-btn" title="Toggle Theme">🌓</button>
       <button id="btnPreachMode" class="primary">📖 Preach</button>
     </div>
@@ -66,6 +67,7 @@
     <p id="popoverText" style="font-family:var(--font-serif); line-height:1.5; font-size:0.95rem;"></p>
   </div>
 
+  <div id="aiStudyDrawer" class="ai-drawer hide-in-preach"><div class="ai-drawer-header"><strong style="color:var(--accent-gold);font-size:0.98rem;">✨ Bible Study AI</strong><div style="display:flex;gap:6px;"><button type="button" id="btnAiClear" class="icon-mini">Clear</button><button type="button" id="btnAiSetKey" class="icon-mini">🔑 Key</button><button type="button" id="btnCloseAiDrawer" class="icon-mini">✕</button></div></div><div id="aiMessages" class="ai-messages"><div class="ai-msg ai-msg-bot">Peace be with you! Ask me to locate any Bible verse, explain context, or give commentary.</div></div><div class="ai-quick-bar"><button type="button" id="btnAiExplainCurrent" class="ai-chip">📜 Explain Passage</button><button type="button" id="btnAiFindVerse" class="ai-chip">📍 Locate a Verse</button></div><div class="ai-input-bar"><input type="text" id="aiUserInput" placeholder="Ask about a verse or commentary..." /><button type="button" id="btnAiSend" class="primary">Ask</button></div></div>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
