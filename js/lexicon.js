@@ -32,6 +32,19 @@ function extractStrongCandidates(input, preferHebrew = false) {
   return [...new Set(out)];
 }
 
+
+function greekStemCandidates(normWord) {
+  const out = [normWord];
+  const suffixes = ["ουσιν","ωσιν","ομεν","ετε","ονται","εσθαι","αμενος","ομενος","ων","ου","ω","ον","οι","ων","οισ","ουσ","η","ησ","ην","αι","αισ","ασ","α","αν","ε","ει","εν","εσ","ιν","ι","οσ","υ","υν","υσ"];
+  for (const suf of suffixes) {
+    if (normWord.length > suf.length + 2 && normWord.endsWith(suf)) {
+      const stem = normWord.slice(0, -suf.length);
+      out.push(stem + "οσ", stem + "ω", stem + "ον", stem + "η", stem + "α", stem + "ισ", stem);
+    }
+  }
+  return [...new Set(out)];
+}
+
 export const LexiconService = {
   async lookup(wordOrLemma, strongHint = "") {
     const combined = `${wordOrLemma || ""} ${strongHint || ""}`;
@@ -74,9 +87,12 @@ export const LexiconService = {
         if (sid.startsWith("G") && greekCache.byStrong[sid]) return greekCache.byStrong[sid];
       }
 
-      const k = normGreek(strongHint || wordOrLemma);
-      const sid = greekCache.byLemma[k];
-      return (sid && greekCache.byStrong[sid]) || null;
+      const rawGrk = normGreek(strongHint) || normGreek(wordOrLemma);
+      for (const cand of greekStemCandidates(rawGrk)) {
+        const sid = greekCache.byLemma[cand];
+        if (sid && greekCache.byStrong[sid]) return greekCache.byStrong[sid];
+      }
+      return null;
     }
   }
 };

@@ -260,7 +260,15 @@ export const BibleService = {
     if (bundled) return bundled;
     if (String(bibleId) === "OGNT") return getOpenGntChapter(bookId, chapter);
     if (String(bibleId) === "OHB") return getOpenHebrewChapter(bookId, chapter);
-    if (String(bibleId) === "LXX") return getSweteLxxChapter(bookId, chapter);
+    if (String(bibleId) === "LXX") return (async () => {
+    const raw = await getSweteLxxChapter(bookId, chapter);
+    if (!raw || typeof raw !== "object") return raw;
+    const wrapped = {};
+    for (const [v, val] of Object.entries(raw)) {
+      wrapped[v] = String(val).includes("greek-word") ? val : wrapGreekTokens(val);
+    }
+    return wrapped;
+  })();
     
     if (String(bibleId) === "CZB24") return getCzb24Chapter(bookId, chapter);
     const key = `${bibleId}.${bookId}.${chapter}`;
@@ -303,6 +311,24 @@ export const BibleService = {
     return MOCK_PASSAGES[key] || { 1: !YOUVERSION_CONFIG.apiKey ? "Tap to enter YouVersion API key to load " + (bibleInfo?.abbr || bibleId) + "." : "Could not load " + (bibleInfo?.abbr || bibleId) + " (check YouVersion API key or translation availability)." };
   }
 };
+
+
+function wrapGreekTokens(textOrTokens) {
+  if (Array.isArray(textOrTokens)) {
+    return textOrTokens.map(tok => {
+      if (typeof tok === "string") {
+        return `<span class="greek-word" data-lemma="${tok}" data-morph="">${tok}</span>`;
+      }
+      const w = tok.w || tok.word || tok.text || "";
+      const l = tok.l || tok.lemma || tok.s || tok.strong || w;
+      const m = tok.m || tok.morph || "";
+      return `<span class="greek-word" data-lemma="${l}" data-morph="${m}">${w}</span>`;
+    }).join(" ");
+  }
+  return String(textOrTokens || "").replace(/([\u0370-\u03FF\u1F00-\u1FFF]+)/g, (m) =>
+    `<span class="greek-word" data-lemma="${m}" data-morph="">${m}</span>`
+  );
+}
 
 export function initBiblePane(state, onInsertVerse) {
   const $ = (id) => document.getElementById(id);
@@ -396,6 +422,11 @@ export function initBiblePane(state, onInsertVerse) {
     $("verseActionBar").classList.remove("visible");
 
     const primaryVerses = await BibleService.getChapter(state.bibleId, state.bookId, state.chapter);
+  if (String(state.bibleId) === "LXX") {
+    for (const [v, val] of Object.entries(primaryVerses)) {
+      if (!String(val).includes("greek-word")) primaryVerses[v] = wrapGreekTokens(val);
+    }
+  }
     populateVerses(primaryVerses);
     const bookName = BOOK_METADATA[state.bookId].name;
     const primaryAbbr = MOCK_BIBLES[state.bibleId]?.abbr || "ASV";
@@ -414,6 +445,11 @@ export function initBiblePane(state, onInsertVerse) {
       container.innerHTML = html + `</div>`;
     } else {
       const secVerses = await BibleService.getChapter(state.compareBibleId, state.bookId, state.chapter);
+    if (String(state.compareBibleId) === "LXX") {
+      for (const [v, val] of Object.entries(secVerses)) {
+        if (!String(val).includes("greek-word")) secVerses[v] = wrapGreekTokens(val);
+      }
+    }
       const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "KJV";
       let html = `<div class="compare-grid"><div class="compare-col-header">${primaryAbbr}</div><div class="compare-col-header">${secAbbr}</div></div>`;
       const formatVerseCmp = (vNum, text, vObj) => {
