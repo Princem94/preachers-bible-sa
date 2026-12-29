@@ -1,8 +1,11 @@
-const CACHE_NAME = "preachers-bible-sa-no-esv-niv-1798513429766";
+const CACHE_NAME = "preachers-bible-sa-lxx-1798513811755";
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  "./data/bibles/lxx.json",
+  "./data/bibles/ohb.json",
+  "./data/bibles/ognt.json",
   "./data/bibles/kjv.json",
   "./data/bibles/asv.json",
   './manifest.json',

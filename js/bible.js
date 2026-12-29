@@ -1,4 +1,52 @@
 
+let offlineLxxCache = null;
+async function getOfflineLxxChapter(bookId, chapter) {
+  try {
+    if (!offlineLxxCache) {
+      const r = await fetch("./data/bibles/lxx.json");
+      if (r.ok) offlineLxxCache = await r.json();
+    }
+    const chObj = offlineLxxCache?.[bookId]?.[String(chapter)];
+    if (!chObj || Object.keys(chObj).length === 0) {
+      return { 1: "Swete's Septuagint (LXX) covers Old Testament books (Genesis–Malachi)." };
+    }
+    return chObj;
+  } catch {
+    return null;
+  }
+}
+
+
+let offlineOgntCache = null;
+let offlineOhbCache = null;
+async function getOfflineOriginalChapter(langId, bookId, chapter) {
+  const isGreek = langId === "OGNT";
+  const file = isGreek ? "./data/bibles/ognt.json" : "./data/bibles/ohb.json";
+  try {
+    if (isGreek && !offlineOgntCache) {
+      const r = await fetch(file);
+      if (r.ok) offlineOgntCache = await r.json();
+    } else if (!isGreek && !offlineOhbCache) {
+      const r = await fetch(file);
+      if (r.ok) offlineOhbCache = await r.json();
+    }
+    const cache = isGreek ? offlineOgntCache : offlineOhbCache;
+    const chObj = cache?.[bookId]?.[String(chapter)];
+    if (!chObj) {
+      return { 1: isGreek ? "OGNT covers New Testament books (Matthew–Revelation)." : "OHB covers Old Testament books (Genesis–Malachi)." };
+    }
+    const verses = {};
+    for (const [v, words] of Object.entries(chObj)) {
+      verses[v] = words.map(w => w.t).join(" ");
+      verses["__w_" + v] = words;
+    }
+    return verses;
+  } catch (e) {
+    return null;
+  }
+}
+
+
 const OFFLINE_BIBLE_FILES = {
   "1": "./data/bibles/kjv.json",
   "KJV": "./data/bibles/kjv.json",
@@ -199,6 +247,14 @@ async function lookupGreekDef(lemma) {
 export const BibleService = {
   async loadAvailableBibles() { return; },
   async getChapter(bibleId, bookId, chapter) {
+    if (String(bibleId) === "LXX") {
+      const lxxCh = await getOfflineLxxChapter(bookId, chapter);
+      if (lxxCh) return lxxCh;
+    }
+    if (String(bibleId) === "OGNT" || String(bibleId) === "OHB") {
+      const origCh = await getOfflineOriginalChapter(String(bibleId), bookId, chapter);
+      if (origCh) return origCh;
+    }
     const bundled = await loadOfflineBundleChapter(bibleId, bookId, chapter);
     if (bundled) return bundled;
     if (String(bibleId) === "OGNT") return getOpenGntChapter(bookId, chapter);
