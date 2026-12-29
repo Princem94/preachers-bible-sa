@@ -289,8 +289,8 @@ export function initBiblePane(state, onInsertVerse) {
       $("selTranslation").add(new Option(`${b.abbr} — ${b.name}`, b.id));
       $("selCompareTranslation").add(new Option(b.abbr, b.id));
     });
-    $("selTranslation").value = cur1;
-    $("selCompareTranslation").value = cur2;
+    $("selTranslation").value = MOCK_BIBLES[cur1] ? cur1 : "ASV";
+    $("selCompareTranslation").value = MOCK_BIBLES[cur2] ? cur2 : "KJV";
   }
 
   rebuildTranslationSelects();
@@ -317,8 +317,8 @@ export function initBiblePane(state, onInsertVerse) {
 
   function updatePillLabel() {
     const bookName = BOOK_METADATA[state.bookId].name;
-    const primaryAbbr = MOCK_BIBLES[state.bibleId]?.abbr || "NIV";
-    const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "CZB24";
+    const primaryAbbr = MOCK_BIBLES[state.bibleId]?.abbr || "ASV";
+    const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "KJV";
     const vSuffix = state.selectedVerse ? `:${state.selectedVerse}` : "";
     $("passagePillText").textContent = state.compareMode
       ? `${bookName} ${state.chapter}${vSuffix} • ${primaryAbbr} vs ${secAbbr}`
@@ -368,7 +368,7 @@ export function initBiblePane(state, onInsertVerse) {
     const primaryVerses = await BibleService.getChapter(state.bibleId, state.bookId, state.chapter);
     populateVerses(primaryVerses);
     const bookName = BOOK_METADATA[state.bookId].name;
-    const primaryAbbr = MOCK_BIBLES[state.bibleId]?.abbr || "NIV";
+    const primaryAbbr = MOCK_BIBLES[state.bibleId]?.abbr || "ASV";
 
     if (!state.compareMode) {
       let html = `<div class="chapter-heading">${bookName} ${state.chapter} <span style="font-size:0.8rem;opacity:0.75;">(${primaryAbbr})</span></div><div>`;
@@ -384,7 +384,7 @@ export function initBiblePane(state, onInsertVerse) {
       container.innerHTML = html + `</div>`;
     } else {
       const secVerses = await BibleService.getChapter(state.compareBibleId, state.bookId, state.chapter);
-      const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "CZB24";
+      const secAbbr = MOCK_BIBLES[state.compareBibleId]?.abbr || "KJV";
       let html = `<div class="compare-grid"><div class="compare-col-header">${primaryAbbr}</div><div class="compare-col-header">${secAbbr}</div></div>`;
       const formatVerseCmp = (vNum, text, vObj) => {
         const words = vObj["__w_" + vNum];

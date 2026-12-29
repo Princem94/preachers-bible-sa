@@ -4,6 +4,7 @@ export const YOUVERSION_CONFIG = {
 };
 
 export const DEFAULT_BIBLES = {
+  "KJV":   { id: "KJV",   abbr: "KJV",   name: "King James Version",       lang: "en" },
   "ASV":   { id: "ASV",   abbr: "ASV",   name: "American Standard Version", lang: "en" },
   111:     { id: 111,     abbr: "NIV",   name: "New International Version", lang: "en" },
   59:      { id: 59,      abbr: "ESV",   name: "English Standard Version",  lang: "en" },
