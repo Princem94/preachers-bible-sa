@@ -33,13 +33,43 @@ function extractStrongCandidates(input, preferHebrew = false) {
 }
 
 
+const LXX_IRREGULAR_MAP = {
+  "εγενετο": "G1096", "εγενοντο": "G1096", "γενηθητω": "G1096",
+  "ειπεν": "G3004", "ειπον": "G3004", "λεγων": "G3004", "λεγοντεσ": "G3004",
+  "ηλθεν": "G2064", "ηλθον": "G2064", "εδωκεν": "G1325", "ελαβεν": "G2983",
+  "ειδεν": "G3708", "ειδον": "G3708", "ηκουσεν": "G191", "εστη": "G2476",
+  "μωυσην": "G3475", "μωυσησ": "G3475", "μωυσεωσ": "G3475", "μωυσει": "G3475",
+  "ισραηλ": "G2474", "σινα": "G4614", "ιερουσαλημ": "G2419", "δαυιδ": "G1138"
+};
+
 function greekStemCandidates(normWord) {
   const out = [normWord];
-  const suffixes = ["ουσιν","ωσιν","ομεν","ετε","ονται","εσθαι","αμενος","ομενος","ων","ου","ω","ον","οι","ων","οισ","ουσ","η","ησ","ην","αι","αισ","ασ","α","αν","ε","ει","εν","εσ","ιν","ι","οσ","υ","υν","υσ"];
-  for (const suf of suffixes) {
-    if (normWord.length > suf.length + 2 && normWord.endsWith(suf)) {
-      const stem = normWord.slice(0, -suf.length);
-      out.push(stem + "οσ", stem + "ησ", stem + "ω", stem + "ον", stem + "η", stem + "α", stem + "ισ", stem + "ευσ", stem);
+  if (LXX_IRREGULAR_MAP[normWord]) out.unshift(LXX_IRREGULAR_MAP[normWord]);
+
+  // Generate both unaugmented and augment-stripped bases (e.g. ελαλησε -> λαλησε)
+  const bases = [normWord];
+  if (normWord.length > 4 && (normWord.startsWith("ε") || normWord.startsWith("η"))) {
+    bases.push(normWord.slice(1));
+  }
+
+  const suffixes = [
+    "ουσιν","ωσιν","ομεν","ετε","ονται","εσθαι","αμενος","ομενος",
+    "ησεν","ησε","ησαν","ησον","ασεν","ασε","ασαν","ωσεν","ωσε",
+    "ων","ου","ω","ον","οι","οισ","ουσ","η","ησ","ην","αι","αισ",
+    "ασ","α","αν","ε","ει","εν","εσ","ιν","ι","οσ","υ","υν","υσ"
+  ];
+
+  for (const base of bases) {
+    out.push(base);
+    for (const suf of suffixes) {
+      if (base.length > suf.length + 2 && base.endsWith(suf)) {
+        const stem = base.slice(0, -suf.length);
+        out.push(
+          stem + "ω", stem + "εω", stem + "αω", stem + "οω",
+          stem + "οσ", stem + "ησ", stem + "ον", stem + "η",
+          stem + "α", stem + "ισ", stem + "ευσ", stem
+        );
+      }
     }
   }
   return [...new Set(out)];
@@ -89,6 +119,7 @@ export const LexiconService = {
 
       const rawGrk = normGreek(strongHint) || normGreek(wordOrLemma);
       for (const cand of greekStemCandidates(rawGrk)) {
+        if (/^G\d+$/.test(cand) && greekCache.byStrong[cand]) return greekCache.byStrong[cand];
         const sid = greekCache.byLemma[cand];
         if (sid && greekCache.byStrong[sid]) return greekCache.byStrong[sid];
       }
