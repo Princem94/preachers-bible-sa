@@ -1,3 +1,4 @@
+import os
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -5,29 +6,58 @@ VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.4.0"
 
 BG_COLOR = (37, 27, 43, 255)      # #251B2B deep plum
 GOLD_COLOR = (185, 163, 139, 255) # #B9A38B warm gold
+GREY_COLOR = (168, 162, 173, 255) # #A8A2AD soft muted grey
 
-def load_font(size, bold=False):
-    candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/system/fonts/Roboto-Bold.ttf" if bold else "/system/fonts/Roboto-Regular.ttf",
-    ]
+def find_font_path(bold=False):
+    candidates = (
+        [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/system/fonts/NotoSerif-Bold.ttf",
+            "/system/fonts/Roboto-Bold.ttf",
+        ]
+        if bold
+        else [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "/system/fonts/Roboto-Regular.ttf",
+        ]
+    )
     for path in candidates:
-        try:
-            return ImageFont.truetype(path, size)
-        except Exception:
-            continue
-    return ImageFont.load_default()
+        if os.path.exists(path):
+            return path
+    return None
 
-def build_icon(size, out_path):
+def fit_font_to_width(draw, text, target_width, bold=False):
+    font_path = find_font_path(bold=bold)
+    if not font_path:
+        return ImageFont.load_default()
+    lo, hi = 12, 800
+    best = ImageFont.truetype(font_path, lo)
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        font = ImageFont.truetype(font_path, mid)
+        bbox = draw.textbbox((0, 0), text, font=font)
+        w = bbox[2] - bbox[0]
+        if w <= target_width:
+            best = font
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+def build_icon(target_size, out_path):
+    scale = 4
+    size = target_size * scale
     img = Image.new("RGBA", (size, size), BG_COLOR)
     draw = ImageDraw.Draw(img)
 
-    # Bordered square shifted slightly upward to leave balanced room for text below
+    # Bordered square around the cross
     box_size = int(size * 0.44)
-    stroke = max(4, int(size * 0.026))
+    stroke = max(12, int(size * 0.026))
     left = (size - box_size) // 2
-    top = int(size * 0.16)
+    top = int(size * 0.14)
     right = left + box_size
     bottom = top + box_size
 
@@ -39,39 +69,38 @@ def build_icon(size, out_path):
     cross_bottom = bottom - int(box_size * 0.14)
     cross_arm_y = top + int(box_size * 0.36)
     arm_half_w = int(box_size * 0.24)
-    bar_w = max(5, int(size * 0.032))
+    bar_w = max(16, int(size * 0.032))
 
-    # Vertical beam
     draw.rectangle(
         [cx - bar_w // 2, cross_top, cx + (bar_w - bar_w // 2), cross_bottom],
-        fill=GOLD_COLOR
+        fill=GOLD_COLOR,
     )
-    # Horizontal beam
     draw.rectangle(
         [cx - arm_half_w, cross_arm_y - bar_w // 2, cx + arm_half_w, cross_arm_y + (bar_w - bar_w // 2)],
-        fill=GOLD_COLOR
+        fill=GOLD_COLOR,
     )
 
-    # Text under the bordered cross: "PreacherSA" and "version X.Y.Z"
+    # "PreacherSA" spans the exact outer width of the box border around the cross
     title_text = "PreacherSA"
+    title_font = fit_font_to_width(draw, title_text, box_size, bold=True)
+    t_bbox = draw.textbbox((0, 0), title_text, font=title_font)
+    t_w, t_h = t_bbox[2] - t_bbox[0], t_bbox[3] - t_bbox[1]
+    title_x = left - t_bbox[0] + (box_size - t_w) // 2
+    title_y = bottom + int(size * 0.048) - t_bbox[1]
+    draw.text((title_x, title_y), title_text, fill=GOLD_COLOR, font=title_font)
+
+    # "version X.Y.Z" is smaller (~54% of box width) and rendered in grey
     ver_text = f"version {VERSION}"
+    ver_font = fit_font_to_width(draw, ver_text, int(box_size * 0.54), bold=False)
+    v_bbox = draw.textbbox((0, 0), ver_text, font=ver_font)
+    v_w = v_bbox[2] - v_bbox[0]
+    ver_x = left - v_bbox[0] + (box_size - v_w) // 2
+    ver_y = (bottom + int(size * 0.048) + t_h + int(size * 0.030)) - v_bbox[1]
+    draw.text((ver_x, ver_y), ver_text, fill=GREY_COLOR, font=ver_font)
 
-    title_font = load_font(max(14, int(size * 0.088)), bold=True)
-    ver_font = load_font(max(10, int(size * 0.048)), bold=False)
-
-    title_bbox = draw.textbbox((0, 0), title_text, font=title_font)
-    title_w = title_bbox[2] - title_bbox[0]
-    title_h = title_bbox[3] - title_bbox[1]
-    title_y = bottom + int(size * 0.055)
-    draw.text(((size - title_w) // 2, title_y), title_text, fill=GOLD_COLOR, font=title_font)
-
-    ver_bbox = draw.textbbox((0, 0), ver_text, font=ver_font)
-    ver_w = ver_bbox[2] - ver_bbox[0]
-    ver_y = title_y + title_h + int(size * 0.032)
-    draw.text(((size - ver_w) // 2, ver_y), ver_text, fill=GOLD_COLOR, font=ver_font)
-
-    img.save(out_path, "PNG")
-    print(f"✓ Generated {out_path} ({size}x{size}) for v{VERSION}")
+    final_img = img.resize((target_size, target_size), Image.Resampling.LANCZOS)
+    final_img.save(out_path, "PNG", optimize=True)
+    print(f"✓ Generated {out_path} ({target_size}x{target_size}) for v{VERSION}")
 
 if __name__ == "__main__":
     build_icon(192, "icon-192.png")
