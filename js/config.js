@@ -4,6 +4,7 @@ export const YOUVERSION_CONFIG = {
 };
 
 export const DEFAULT_BIBLES = {
+  "ASV":   { id: "ASV",   abbr: "ASV",   name: "American Standard Version", lang: "en" },
   111:     { id: 111,     abbr: "NIV",   name: "New International Version", lang: "en" },
   59:      { id: 59,      abbr: "ESV",   name: "English Standard Version",  lang: "en" },
   "CZB24": { id: "CZB24", abbr: "CZB24", name: "Contemporary Zulu 2024",    lang: "zu" },

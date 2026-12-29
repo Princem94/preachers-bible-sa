@@ -1,8 +1,10 @@
-const CACHE_NAME = "preachers-bible-sa-pillfix-1798480551067";
+const CACHE_NAME = "preachers-bible-sa-full-offline-1798512740266";
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  "./data/bibles/kjv.json",
+  "./data/bibles/asv.json",
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

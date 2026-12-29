@@ -1,3 +1,31 @@
+
+const OFFLINE_BIBLE_FILES = {
+  "111": "./data/bibles/asv.json",
+  "59": "./data/bibles/asv.json",
+  "1": "./data/bibles/kjv.json",
+  "KJV": "./data/bibles/kjv.json",
+  "ASV": "./data/bibles/asv.json",
+  "OGNT": "./data/bibles/ognt.json",
+  "OHB": "./data/bibles/ohb.json",
+  "LXX": "./data/bibles/lxx.json"
+};
+const offlineBundleCache = {};
+async function loadOfflineBundleChapter(bibleId, bookId, chapter) {
+  const file = OFFLINE_BIBLE_FILES[String(bibleId)] || OFFLINE_BIBLE_FILES[String(bibleId).toUpperCase()];
+  if (!file) return null;
+  try {
+    if (!offlineBundleCache[file]) {
+      const res = await fetch(file);
+      if (!res.ok) return null;
+      offlineBundleCache[file] = await res.json();
+    }
+    const chData = offlineBundleCache[file]?.[bookId]?.[String(chapter)];
+    return (chData && Object.keys(chData).length > 0) ? chData : null;
+  } catch {
+    return null;
+  }
+}
+
 import { LXX_BIBLE_META, getSweteLxxChapter, bindLxxWordPopovers } from "./lxx.js";
 import { HEBREW_BIBLE_META, getOpenHebrewChapter, bindHebrewWordPopovers } from "./hebrew.js";
 import { getCommentatorsForBook, CommentaryService } from "./commentary.js";
@@ -198,6 +226,8 @@ export const BibleService = {
     MOCK_BIBLES["LXX"] = LXX_BIBLE_META;
   },
   async getChapter(bibleId, bookId, chapter) {
+    const bundled = await loadOfflineBundleChapter(bibleId, bookId, chapter);
+    if (bundled) return bundled;
     if (String(bibleId) === "OGNT") return getOpenGntChapter(bookId, chapter);
     if (String(bibleId) === "OHB") return getOpenHebrewChapter(bookId, chapter);
     if (String(bibleId) === "LXX") return getSweteLxxChapter(bookId, chapter);
