@@ -248,6 +248,15 @@ async function lookupGreekDef(lemma) {
 export const BibleService = {
   async loadAvailableBibles() { return; },
   async getChapter(bibleId, bookId, chapter) {
+    const isLxx = String(bibleId).toUpperCase() === "LXX" || MOCK_BIBLES[bibleId]?.abbr === "LXX";
+    const maybeWrapLxx = (obj) => {
+      if (!isLxx || !obj || typeof obj !== "object") return obj;
+      const out = {};
+      for (const [v, val] of Object.entries(obj)) {
+        out[v] = String(val).includes("greek-word") ? val : wrapGreekTokens(val);
+      }
+      return out;
+    };
     if (String(bibleId) === "LXX") {
       const lxxCh = await getOfflineLxxChapter(bookId, chapter);
       if (lxxCh) return lxxCh;
@@ -273,7 +282,7 @@ export const BibleService = {
     if (String(bibleId) === "CZB24") return getCzb24Chapter(bookId, chapter);
     const key = `${bibleId}.${bookId}.${chapter}`;
     const cached = localStorage.getItem(CACHE_PREFIX + key);
-    if (cached) return JSON.parse(cached);
+    if (cached) return maybeWrapLxx(JSON.parse(cached));
 
     try {
       const actualId = MOCK_BIBLES[bibleId]?.id || bibleId;
