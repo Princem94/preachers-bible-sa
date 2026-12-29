@@ -1,8 +1,24 @@
-const CACHE_NAME = "preachers-bible-sa-lxx-1798513811755";
+const CACHE_NAME = "preachers-bible-sa-balanced-1798516175028";
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  "./data/commentaries/wen.json",
+  "./data/commentaries/spe.json",
+  "./data/commentaries/nlp.json",
+  "./data/commentaries/mpc.json",
+  "./data/commentaries/mlg-3.json",
+  "./data/commentaries/mlg-2.json",
+  "./data/commentaries/mlg-1.json",
+  "./data/commentaries/mhm.json",
+  "./data/commentaries/jtc.json",
+  "./data/commentaries/joc.json",
+  "./data/commentaries/jbp.json",
+  "./data/commentaries/gcc.json",
+  "./data/commentaries/dav.json",
+  "./data/commentaries/cfc.json",
+  "./data/commentaries/cat.json",
+  "./data/commentaries/cal.json",
   "./data/bibles/lxx.json",
   "./data/bibles/ohb.json",
   "./data/bibles/ognt.json",
