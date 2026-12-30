@@ -1,4 +1,4 @@
-import { YOUVERSION_CONFIG } from "./config.local.js";
+import { YOUVERSION_CONFIG } from "./config.js";
 
 const AUDIO_CACHE = "preachers-yv-audio-v1";
 const PREF_KEY = "preachers_preferred_audio_stable_id";
