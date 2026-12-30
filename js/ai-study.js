@@ -1,14 +1,14 @@
+import { callGeminiCascade, buildDailyBriefPrompt } from "./theology-ai.js";
 import { getCommentatorsForBook, CommentaryService } from "./commentary.js";
 import { BOOK_METADATA } from "./config.js";
 
 const GEMINI_KEY_STORAGE = "preachers_bible_gemini_key";
-const MODEL_NAME = "gemini-3.5-flash-lite";
 let chatHistory = [];
 
 function getGeminiKey(forcePrompt = false) {
-  let k = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+  let k = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
   if (!k || forcePrompt) {
-    const entered = prompt("Enter your Gemini API Key (saved on this device):", k);
+    const entered = prompt("Enter your Gemini API Key (AI Studio \"AIza...\" or Express Mode \"AQ....\") — saved on this device:", k);
     if (entered !== null && entered.trim()) {
       k = entered.trim();
       localStorage.setItem(GEMINI_KEY_STORAGE, k);
@@ -65,6 +65,37 @@ export function initBibleAiDrawer(state, getEditorFn) {
       };
       wrap.appendChild(ins);
     }
+    if (showInsert) {
+      const refNow = getRef();
+      const isOT = new Set(["GEN","EXO","LEV","NUM","DEU","JOS","JDG","RUT","1SA","2SA","1KI","2KI","1CH","2CH","EZR","NEH","EST","JOB","PSA","PRO","ECC","SNG","ISA","JER","LAM","EZK","DAN","HOS","JOL","AMO","OBA","JON","MIC","NAM","HAB","ZEP","HAG","ZEC","MAL"]).has(state.bookId);
+      const availComms = getCommentatorsForBook(state.bookId);
+      const pickedComm = availComms[Math.floor(Math.random() * availComms.length)] || availComms[0];
+      const sugBox = document.createElement("div");
+      sugBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-color);";
+      const addChip = (label, fn) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ai-chip";
+        b.style.cssText = "font-size:0.74rem;padding:4px 9px;white-space:normal;text-align:left;";
+        b.textContent = label;
+        b.onclick = fn;
+        sugBox.appendChild(b);
+      };
+      addChip(isOT ? `🔍 Key Hebrew word in ${refNow}` : `🔍 Key Greek word in ${refNow}`, () => {
+        askGemini(`Identify the most significant original ${isOT ? "Hebrew" : "Greek"} word(s) in ${refNow}, including Strong's number, lemma, transliteration, and theological nuance in context.`);
+      });
+      if (pickedComm) {
+        addChip(`📜 Read ${pickedComm.name} on ${refNow}`, () => {
+          drawer.classList.remove("open");
+          if (typeof window.openCommentaryFor === "function") window.openCommentaryFor(pickedComm.id);
+        });
+      }
+      addChip(`🏛️ Historical & cultural context of ${refNow}`, () => {
+        askGemini(`Explain the relevant ancient historical, geographical, and cultural background behind the key terms and setting of ${refNow}.`);
+      });
+      wrap.appendChild(sugBox);
+    }
+
     messages.appendChild(wrap);
     messages.scrollTop = messages.scrollHeight;
     return body;
@@ -81,63 +112,35 @@ export function initBibleAiDrawer(state, getEditorFn) {
       const txt = chData[v] || Object.entries(chData).slice(0, 3).map(([k, val]) => k + ":" + val).join(" ");
       if (txt) snippets.push(`[${label}]: ${txt.slice(0, 400)}`);
     }
-    for (const c of comms.slice(0, 3)) {
+    for (const c of comms) {
       const ch = await CommentaryService.getChapter(c.id, state.bookId, state.chapter);
       if (!ch) continue;
       const vKey = state.selectedVerse ? String(state.selectedVerse) : null;
       const raw = (vKey && ch[vKey]) || ch["intro"] || ch["chapter"] || Object.values(ch)[0] || "";
       if (raw) snippets.push(`[${c.name}]: ${raw.slice(0, 900)}`);
     }
+    try {
+      const customTh = await fetch("./data/theology-quotes.json").then(r => r.ok ? r.json() : []).catch(() => []);
+      customTh.forEach(d => snippets.push(`[Theology Library • ${d.era} — ${d.author} (${d.title})]: ${d.text}`));
+    } catch {}
     return snippets.length ? "\n\nBuilt-in App Commentaries on this passage:\n" + snippets.join("\n") : "";
   }
 
-  async function askGemini(promptText) {
-    const q = (promptText || input.value).trim();
-    if (!q) return;
-    const apiKey = getGeminiKey(false);
-    if (!apiKey) return appendMsg("⚠️ Tap '🔑 Key' above to paste your Gemini API key.", "bot");
-    input.value = "";
-    appendMsg(q, "user");
-    chatHistory.push({ role: "user", parts: [{ text: q }] });
-    btnSend.disabled = true;
-    const loadingEl = appendMsg("", "bot", false);
-    loadingEl.innerHTML = `<span class="ai-thinking"><span class="ai-spinner"></span><span>Thinking & consulting commentaries...</span></span>`;
+  async function askGemini(promptText, displayLabel = null) {
+    const q = (promptText || input.value).trim(); if (!q) return;
+    const apiKey = getGeminiKey(false); if (!apiKey) return appendMsg("⚠️ Tap '🔑 Key' above to paste your Gemini API key.", "bot");
+    input.value = ""; appendMsg(displayLabel || q, "user"); chatHistory.push({ role: "user", parts: [{ text: q }] }); btnSend.disabled = true;
+    const loadingEl = appendMsg("", "bot", false); loadingEl.innerHTML = '<span class="ai-thinking"><span class="ai-spinner"></span><span>Thinking & consulting...</span></span>';
     const commCtx = await getLocalCommentaryContext();
-    const sys = `You are a scholarly Bible study assistant inside Preacher's Bible SA (open passage: ${getRef()}). RULES: Do NOT recite or copy out the full Bible passage—the user already has it open. Consult and cite the built-in commentaries provided below (e.g., Matthew Henry, Matthew Poole, Luther, Owen) when relevant, alongside exact Book Chapter:Verse references, Greek/Hebrew insights, and concise sermon-ready commentary points.${commCtx}`;
-    const host = "generativelanguage." + "googleapis.com";
-    const models = ["gemini-3.5-flash-lite", "gemini-3-flash", "gemini-2.5-flash", "gemini-3.5-flash-lite"];
-    try {
-      let data = null, lastErr = "";
-      for (const m of models) {
-        const res = await fetch(`https://${host}/v1beta/models/${m}:generateContent?key=${apiKey}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ system_instruction: { parts: [{ text: sys }] }, contents: chatHistory })
-        });
-        data = await res.json();
-        if (res.ok) break;
-        lastErr = data.error?.message || `HTTP ${res.status}`;
-        data = null;
-      }
-      if (!data) throw new Error(lastErr);
-      const parts = data.candidates?.[0]?.content?.parts || [];
-      const reply = parts.map(p => p.text || "").join("").trim() || "No response.";
-      chatHistory.push({ role: "model", parts: [{ text: reply }] });
-      loadingEl.parentElement.remove();
-      appendMsg(reply, "bot", true);
-    } catch (err) { chatHistory.pop(); loadingEl.textContent = `⚠️ ${err.message}`; }
-    finally { btnSend.disabled = false; input.focus(); }
+    const sys = "You are a scholarly Bible study assistant inside Preacher's Bible SA (open passage: " + getRef() + "). RULES: Do NOT recite the full Bible passage. Cite built-in commentaries below when relevant, with exact Book Chapter:Verse refs and concise sermon-ready points." + commCtx;
+    try { const reply = await callGeminiCascade(sys, chatHistory, apiKey); chatHistory.push({ role: "model", parts: [{ text: reply }] }); loadingEl.parentElement.remove(); appendMsg(reply, "bot", true); }
+    catch (err) { chatHistory.pop(); loadingEl.textContent = "⚠️ " + err.message; } finally { btnSend.disabled = false; input.focus(); }
   }
-
-  btnOpen.onclick = () => {
-    drawer.classList.add("open");
-    if (btnExplainCur) btnExplainCur.textContent = `📜 Explain ${getRef()}`;
-    setTimeout(() => input.focus(), 100);
-  };
+  btnOpen.onclick = () => { drawer.classList.add("open"); if (btnExplainCur) btnExplainCur.textContent = "📜 Explain " + getRef(); setTimeout(() => input.focus(), 100); };
   btnClose.onclick = () => drawer.classList.remove("open");
   btnKey.onclick = () => { if (getGeminiKey(true)) appendMsg("🔑 Gemini API key saved.", "bot"); };
   btnClear.onclick = () => { chatHistory = []; messages.innerHTML = '<div class="ai-msg ai-msg-bot">Cleared. Ask about any verse or passage.</div>'; };
-  btnSend.onclick = () => askGemini();
-  input.onkeydown = (e) => { if (e.key === "Enter") askGemini(); };
-  if (btnExplainCur) btnExplainCur.onclick = () => askGemini(`Give concise pastoral commentary and preaching themes for ${getRef()}.`);
-  if (btnFindVerse) btnFindVerse.onclick = () => { input.value = "Where in the Bible does it say "; input.focus(); };
+  btnSend.onclick = () => askGemini(); input.onkeydown = (e) => { if (e.key === "Enter") askGemini(); };
+  if (btnExplainCur) btnExplainCur.onclick = () => askGemini("Give concise pastoral commentary and preaching themes for " + getRef() + ".");
+  if (btnFindVerse) { const briefBtn = document.createElement("button"); briefBtn.type = "button"; briefBtn.className = "ai-chip"; briefBtn.textContent = "📰 Daily Brief"; btnFindVerse.parentElement?.appendChild(briefBtn); briefBtn.onclick = async () => askGemini(buildDailyBriefPrompt(await getLocalCommentaryContext()), "📰 Daily Reformed Briefing (200 words)"); btnFindVerse.onclick = () => { input.value = "Where in the Bible does it say "; input.focus(); }; }
 }

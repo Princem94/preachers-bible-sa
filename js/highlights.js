@@ -1,10 +1,10 @@
 const HL_KEY = "preachers_bible_highlights_v2";
 const PALETTE = [
-  { id: "gold", bg: "rgba(185, 163, 139, 0.36)", dot: "#B9A38B" },
-  { id: "crimson", bg: "rgba(184, 80, 82, 0.26)", dot: "#B85052" },
-  { id: "slate", bg: "rgba(100, 130, 150, 0.28)", dot: "#648296" },
-  { id: "amber", bg: "rgba(234, 179, 8, 0.28)", dot: "#EAB308" },
-  { id: "sage", bg: "rgba(16, 185, 129, 0.24)", dot: "#10B981" }
+  { id: "crimson", bg: "rgba(212, 26, 26, 0.28)", dot: "#d41a1a" },
+  { id: "flame",   bg: "rgba(255, 105, 40, 0.30)", dot: "#ff6928" },
+  { id: "amber",   bg: "rgba(255, 149, 51, 0.32)", dot: "#ff9533" },
+  { id: "teal",    bg: "rgba(84, 160, 176, 0.32)", dot: "#54a0b0" },
+  { id: "navy",    bg: "rgba(21, 52, 81, 0.32)",  dot: "#153451" }
 ];
 const loadHL = () => { try { return JSON.parse(localStorage.getItem(HL_KEY) || "{}"); } catch { return {}; } };
 const saveHL = (d) => localStorage.setItem(HL_KEY, JSON.stringify(d));

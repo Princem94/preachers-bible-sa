@@ -1,13 +1,10 @@
-# Preacher's Bible SA — Release v1.4.0
-**Date:** 2026-12-29
+# Release Notes — Preacher's Bible SA v1.5.0
 
-## Highlights
-- **Complete 66-Book Offline Cross-References (`data/xrefs.json`):** Normalized and indexed cross-references across all 66 Old and New Testament books for instant offline lookup via **🔗 Refs** with verse previews and one-tap jump.
-- **High-Speed Offline & Online Caching (`js/fast-cache.js` & `sw.js`):**
-  - Replaced the 5 MB `localStorage` bottleneck with an unlimited **IndexedDB + L1 in-memory cache (`FastCache`)** for Bible chapters and chapter-level commentary caching (<15 ms repeat loads).
-  - Updated the Service Worker (`sw.js`) to precache core UI assets, offline lexicons, commentaries, and cross-references.
-- **Offline Original Languages & Word-Tap Lexicons (`OHB`, `OGNT`, `LXX`):**
-  - **Hebrew (`OHB`):** Full morphological parsing and Strong's Hebrew dictionary (`H1–H8674`) offline.
-  - **Greek NT (`OGNT`):** Full morphological parsing and Strong's/Dodson Greek dictionary (`G1–G5523`) offline.
-  - **Septuagint (`LXX`):** Tappable Greek word spans with verb-augment stripping (`ἐ-`/`ἠ-`), contract-verb stem matching (`-έω`, `-άω`, `-όω`), and irregular LXX lemma mappings offline.
-- **Offline Commentaries & Sermon Study Suite:** Bundled Matthew Henry, Matthew Poole, Martin Luther, and John Owen commentaries offline alongside parallel translations, Keep-style sermon formatting, and Preach Mode.
+**Release Date:** December 31, 2026
+
+## What's New in v1.5.0
+- **Floating Cross-Page Audio Bible Player**: Draggable crimson & gold mini-player powered by the YouVersion Platform Audio Bibles API, defaulting to *Berean Standard Audio Bible (Non-drama)* with an inline recording selector and one-tap **Save** offline chapter caching.
+- **Online ESV & NIV Translations**: Added NIV (`111`) and ESV (`59`) online Bible translations alongside offline KJV, ASV, CZB24, OGNT, OHB, and LXX texts.
+- **Unified Sermon Editor & Proportional UI Controls**: Standardized the **Save** + green **✓** status strip across Study and Commentary pages, aligned control heights within each toolbar/floater group, and added local SAST date handling.
+- **Desktop & Laptop Responsive Layouts**: Added `@media (min-width: 769px)` and `@media (min-width: 1200px)` responsive grids for Theology Library, Saved Bible Quotes, Commentary, and Sermons.
+- **v1.5.0 PWA Icons & Service Worker**: Refreshed clean `#2C1F33` / `#B9A38B` app icons and updated `sw.js` precaching while preserving offline audio storage.

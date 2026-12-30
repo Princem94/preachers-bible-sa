@@ -417,3 +417,298 @@ body.preaching-mode .scripture-pill {
   .ai-drawer { inset: auto 18px 64px auto; width: 420px; height: 72vh; border-radius: 14px; border: 1.5px solid var(--accent-gold); box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
   #verseActionBar { max-width: 460px; left: 50%; transform: translateX(-50%); }
 }
+
+
+
+/* Proportional equal button sizing per section */
+.keep-bottom-strip { display: flex !important; align-items: center; gap: 5px; padding: 6px 8px; }
+.keep-bottom-strip #btnToggleFormat, .keep-bottom-strip #btnInsertChecklist { flex: 0 0 34px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.keep-bottom-strip .block-pill-btn { flex: 1 1 0; min-width: 0; height: 32px; padding: 0 4px; font-size: 0.74rem; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.keep-bottom-strip #saveStatus { flex: 0 0 18px; text-align: center; margin-left: 2px; }
+#verseActionBar .verse-bar-actions { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important; gap: 6px !important; }
+
+
+
+.bottom-nav { z-index: 30 !important; }
+.explore-stack { position: fixed !important; right: 0 !important; bottom: 54px !important; width: 25vw !important; min-width: 118px !important; background: var(--bg-header) !important; border: 1.5px solid var(--accent-gold) !important; border-bottom: none !important; border-radius: 10px 10px 0 0 !important; z-index: 40 !important; display: flex !important; flex-direction: column !important; box-shadow: 0 -6px 18px rgba(0,0,0,0.38) !important; }
+.explore-stack[hidden] { display: none !important; }
+.explore-stack button { width: 100% !important; background: transparent !important; border: none !important; border-bottom: 1px solid rgba(185,163,139,0.28) !important; border-radius: 0 !important; color: #f7f4f0 !important; padding: 11px 8px !important; font-size: 0.82rem !important; font-weight: 700 !important; text-align: center !important; }
+.explore-stack button:last-child { border-bottom: none !important; }
+
+.theology-era-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.era-tile { background: #262b3d; border: 1.5px solid rgba(185,163,139,0.24); border-radius: 14px; padding: 15px 6px; display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; text-align: center; }
+.era-hero-box { width: 56px; height: 56px; border-radius: 12px; background: #141824; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.era-hero-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.era-tile-title { color: #f8fafc; font-size: 0.76rem; font-weight: 700; line-height: 1.2; }
+.era-tile-count { color: #eab308; font-size: 0.85rem; font-weight: 800; }
+
+
+/* Preach Header Emphasis */
+#btnPreachMode { background: linear-gradient(135deg, #991b1b, #7f1d1d) !important; color: #fef3c7 !important; border: 1.5px solid #f59e0b !important; font-weight: 800 !important; box-shadow: 0 0 10px rgba(245, 158, 11, 0.35) !important; padding: 6px 12px !important; }
+
+
+/* Draggable Floating Audio Player — Preacher Crimson Theme */
+#floatingAudioDock {
+  position: fixed;
+  left: 12px;
+  bottom: 66px;
+  width: calc(100vw - 24px);
+  max-width: 440px;
+  z-index: 960;
+  background: linear-gradient(155deg, #8b1e24 0%, #581118 55%, #360b11 100%);
+  color: #fdf8f4;
+  border: 1.5px solid #e2c07d;
+  border-radius: 16px;
+  padding: 9px 12px 10px;
+  box-shadow: 0 12px 28px rgba(42, 7, 12, 0.58), inset 0 1px 0 rgba(255, 240, 220, 0.18);
+  font-family: var(--font-sans);
+  user-select: none;
+}
+#floatingAudioDock .audio-drag-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 7px;
+  cursor: grab;
+  touch-action: none;
+}
+#floatingAudioDock .audio-drag-header:active {
+  cursor: grabbing;
+}
+#floatingAudioDock .audio-grip {
+  color: #f3d59b;
+  font-size: 1rem;
+  letter-spacing: -1px;
+  padding: 2px 4px;
+}
+#floatingAudioDock #audioChapterLabel {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #fce8bd;
+  white-space: nowrap;
+}
+#floatingAudioDock #selAudioVersion {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.73rem;
+  font-weight: 600;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(255, 245, 235, 0.14);
+  color: #fdf8f4;
+  border: 1px solid rgba(243, 213, 155, 0.55);
+  outline: none;
+}
+#floatingAudioDock #selAudioVersion option {
+  background: #4a0e14;
+  color: #fdf8f4;
+}
+#floatingAudioDock .audio-btn {
+  flex-shrink: 0;
+  background: rgba(255, 245, 235, 0.14);
+  color: #fdf8f4;
+  border: 1px solid rgba(243, 213, 155, 0.5);
+  border-radius: 8px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#floatingAudioDock .audio-btn:hover {
+  background: rgba(255, 245, 235, 0.25);
+}
+#floatingAudioDock .audio-btn.saved {
+  background: #f3d59b;
+  color: #4a0e14;
+  border-color: #fff3d6;
+}
+#floatingAudioDock audio {
+  width: 100%;
+  height: 36px;
+  border-radius: 10px;
+  background: #fdf8f4;
+  accent-color: #7f1d1d;
+}
+.verse-action-bar {
+  bottom: 68px !important;
+  z-index: 945 !important;
+}
+
+/* Proportional Group Sizing */
+#floatingAudioDock .audio-drag-header {
+  align-items: center;
+}
+#floatingAudioDock #selAudioVersion,
+#floatingAudioDock .audio-btn {
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1;
+}
+#floatingAudioDock #selAudioVersion {
+  display: block;
+  padding: 0 22px 0 8px;
+  line-height: 26px;
+}
+#floatingAudioDock #btnSaveAudioOffline {
+  padding: 0 11px;
+  min-width: 72px;
+}
+#floatingAudioDock #btnMinimizeAudioDock,
+#floatingAudioDock #btnCloseAudioDrawer {
+  width: 28px;
+  padding: 0;
+}
+
+.passage-pill-bar .passage-pill {
+  height: 28px;
+  min-height: 28px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  line-height: 1;
+}
+
+.keep-bottom-strip .keep-aa-btn,
+.keep-bottom-strip .block-pill-btn,
+.keep-bottom-strip #btnManualSaveSermon {
+  height: 30px;
+  min-height: 30px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  line-height: 1;
+}
+
+.sermons-header .primary,
+.sermons-header button {
+  height: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Desktop & Tablet Responsive Layouts for New Pages */
+@media (min-width: 769px) {
+  .app-header {
+    height: 54px;
+    padding: 0 24px;
+  }
+  .app-title {
+    font-size: 1.2rem;
+  }
+  .bottom-nav {
+    height: 58px;
+    justify-content: center;
+    gap: 12px;
+  }
+  .bottom-nav .nav-item {
+    max-width: 180px;
+    flex-direction: row;
+    gap: 8px;
+    font-size: 0.85rem;
+  }
+
+  /* Explore / Theology Library & Bookmarks Grid */
+  #pageContainer > div,
+  .explore-page,
+  .bookmarks-page,
+  .sermons-page {
+    max-width: 1180px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 28px !important;
+    padding-right: 28px !important;
+  }
+
+  /* Scale Theology Era Cards & Quote Cards on Desktop */
+  #eraGrid,
+  .era-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+    max-width: 1120px !important;
+    margin: 16px auto !important;
+  }
+  #eraGrid > div,
+  #eraGrid > button,
+  .era-card {
+    padding: 20px 18px !important;
+    min-height: 118px;
+    font-size: 1rem !important;
+  }
+
+  #theologyQuotesList,
+  #bookmarksList,
+  #savedQuotesList {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)) !important;
+    gap: 16px !important;
+    align-items: start;
+  }
+
+  /* Commentary & Sermons Split Workspace on Desktop */
+  .comm-workspace,
+  .commentary-workspace {
+    display: grid !important;
+    grid-template-columns: 1.1fr 0.9fr !important;
+    height: 100%;
+    overflow: hidden;
+  }
+  .comm-reader-pane {
+    border-right: 1px solid var(--border-color);
+    padding: 20px 28px !important;
+    overflow-y: auto;
+  }
+
+  /* Floating Audio Dock — Dock cleanly bottom-right on wide screens */
+  #floatingAudioDock {
+    left: auto;
+    right: 24px;
+    bottom: 72px;
+    width: 460px;
+    max-width: 460px;
+  }
+
+  /* AI Study Modal / Drawer */
+  #aiStudyModal > div,
+  #aiDrawer {
+    max-width: 680px !important;
+    width: 90% !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  #eraGrid,
+  .era-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    max-width: 1240px !important;
+  }
+  #pageContainer > div,
+  .explore-page,
+  .bookmarks-page,
+  .sermons-page {
+    max-width: 1280px;
+  }
+}

@@ -1,13 +1,18 @@
 import { MOCK_BIBLES, BIBLE_BOOKS, BOOK_METADATA } from "./config.js";
 import { BibleService } from "./bible.js";
 
-const STORAGE_KEY = "preachers_bible_sa_sermons_v1";
+const STORAGE_KEY = "preachers_bible_sa_sermons_v2";
 const ALL_ALIASES = BIBLE_BOOKS.flatMap(b => b.aliases).sort((a, b) => b.length - a.length).map(a => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 const REF_PATTERN = new RegExp(`\\b(${ALL_ALIASES.join("|")})\\s+(\\d+):(\\d+)\\b`, "gi");
 
 export function loadSermons(state) {
   const raw = localStorage.getItem(STORAGE_KEY);
   state.sermons = raw ? JSON.parse(raw) : [];
+  if (!localStorage.getItem("preachers_v150_cleared_sermons")) {
+    state.sermons = state.sermons.filter(s => s.title !== "The New Birth & God's Love").map(s => ({ ...s, content: "" }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sermons));
+    localStorage.setItem("preachers_v150_cleared_sermons", "1");
+  }
   if (state.sermons.length === 0) {
     createNewSermon(state, true);
   } else if (!state.activeSermonId) {
@@ -15,18 +20,44 @@ export function loadSermons(state) {
   }
 }
 
-export function createNewSermon(state, isInitial = false) {
+export function createNewSermon(state) {
   const s = {
     id: "sermon_" + Date.now(),
-    title: isInitial ? "The New Birth & God's Love" : "",
-    series: isInitial ? "Gospel of John" : "",
-    date: new Date().toISOString().split("T")[0],
-    passage: isInitial ? "John 3:1-17" : "",
-    tags: isInitial ? "grace, salvation" : "",
-    content: isInitial ? `<h2>Introduction</h2><p>Read John 3:16 and compare with Rom 8:28 or Hebrews 13:23.</p><ul><li>Point 1: Spiritual rebirth (John 3:3)</li><li>Point 2: No condemnation (Rom 8:1)</li></ul>` : ""
+    title: "",
+    series: "",
+    date: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0],
+    passage: "",
+    tags: "",
+    content: ""
   };
   state.sermons.unshift(s);
   state.activeSermonId = s.id;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sermons));
+}
+
+export function autoFillSermonDetails(state, bookName, chapter, verse, verseText = "") {
+  const active = state.sermons.find(x => x.id === state.activeSermonId);
+  if (!active) return;
+  const ref = verse ? `${bookName} ${chapter}:${verse}` : `${bookName} ${chapter}`;
+  if (!active.passage) active.passage = ref;
+  else if (verse && active.passage.startsWith(`${bookName} ${chapter}:`) && !active.passage.includes(String(verse))) {
+    const startV = active.passage.split(":")[1].split("-")[0];
+    active.passage = `${bookName} ${chapter}:${startV}-${verse}`;
+  }
+  const clean = String(verseText).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const themes = ["grace","faith","love","salvation","christ","jesus","spirit","life","truth","hope","peace","kingdom","mercy","sin","cross","prayer","word","glory","church","wisdom"];
+  const found = themes.filter(t => new RegExp("\\b" + t + "\\b", "i").test(clean)).slice(0, 4);
+  if (!active.tags && found.length) active.tags = found.join(", ");
+  if (!active.title) {
+    const lead = clean.split(/[.;:!?]/)[0].split(/\s+/).slice(0, 6).join(" ").replace(/[,—“”"']+$/g, "");
+    active.title = lead ? `${lead} (${ref})` : `Study on ${ref}`;
+  }
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setVal("metaPassage", active.passage);
+  setVal("metaTags", active.tags);
+  setVal("metaTitle", active.title);
+  const sum = document.getElementById("metaSummaryTitle");
+  if (sum) sum.textContent = active.title || "Untitled Sermon";
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sermons));
 }
 
@@ -73,8 +104,7 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
     active.content = $("sermonEditor").innerHTML;
     $("metaSummaryTitle").textContent = active.title;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sermons));
-    $("saveStatus").textContent = "Saved ✓";
-    setTimeout(() => { if ($("saveStatus")) $("saveStatus").textContent = "Saved"; }, 1200);
+    const st = $("saveStatus"); if (st) { st.textContent = "✓"; st.style.color = "#22c55e"; st.style.transform = "scale(1.25)"; setTimeout(() => { if ($("saveStatus")) $("saveStatus").style.transform = "scale(1)"; }, 350); }
   }
 
   
@@ -188,6 +218,13 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
   });
 
   $("btnScanRefs").onclick = () => { parseScriptureReferences(); saveCurrentSermon(); };
+  if ($("btnManualSaveSermon")) {
+    $("btnManualSaveSermon").onclick = () => {
+      parseScriptureReferences();
+      saveCurrentSermon();
+    };
+  }
+  if ($("btnManualSave")) { $("btnManualSave").onmousedown = e => e.preventDefault(); $("btnManualSave").onclick = () => { parseScriptureReferences(); saveCurrentSermon(); }; }
   $("sermonEditor").addEventListener("focus", () => {
     const grid = $("metadataGrid");
     const btn = $("btnToggleMeta");
@@ -293,6 +330,7 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
 }
 
 export function exportSermon(state, fmt) {
+  if (fmt === "pdf") { const s = state.sermons.find(x => x.id === state.activeSermonId); if (!s) return; const w = window.open("", "_blank"); if (w) { w.document.write(`<!doctype html><html><head><title>${s.title || "Sermon"}</title><style>body{font-family:Georgia,serif;max-width:700px;margin:28px auto;padding:0 18px;color:#111;line-height:1.65}h1{margin:0 0 4px}p.meta{color:#555;font-size:.9rem;margin:0 0 18px;border-bottom:1px solid #ccc;padding-bottom:10px}blockquote{border-left:3px solid #999;padding-left:12px;color:#333;font-style:italic}</style></head><body><h1>${s.title || "Untitled Sermon"}</h1><p class="meta">${[s.series, s.date, s.passage].filter(Boolean).join(" • ")}</p>${s.content || ""}</body></html>`); w.document.close(); setTimeout(() => w.print(), 250); } return; }
   const s = state.sermons.find(x => x.id === state.activeSermonId);
   if (!s) return;
   const slug = (s.title || "sermon").toLowerCase().replace(/[^a-z0-9]+/g, "-");

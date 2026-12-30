@@ -2,10 +2,12 @@
 <section class="pane bible-pane" id="biblePane" style="overflow-y:auto; padding:16px;">
   <div class="sermons-header">
     <h2 style="color:var(--accent);">Saved Sermons</h2>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:nowrap;">
       <button id="btnNewSermon" class="primary">+ New Sermon</button>
-      <button id="btnExportMd" title="Export active sermon as Markdown">⬇ .MD</button>
-      <button id="btnExportJson" title="Export active sermon as JSON">⬇ .JSON</button>
+      <span style="font-size:0.78rem;font-weight:700;color:var(--text-muted);margin-left:2px;">Download:</span>
+      <button id="btnExportMd" title="Export Markdown" style="padding:6px 8px;"><svg width="20" height="22" viewBox="0 0 16 18" style="display:block;"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="#3b82f6" stroke-width="1.6"/><path d="M10 1v4h4" fill="none" stroke="#3b82f6" stroke-width="1.6"/><text x="8" y="13.5" text-anchor="middle" font-size="4.8" font-weight="800" fill="#3b82f6" font-family="sans-serif">MD</text></svg></button>
+      <button id="btnExportJson" title="Export JSON" style="padding:6px 8px;"><svg width="20" height="22" viewBox="0 0 16 18" style="display:block;"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="#d97706" stroke-width="1.6"/><path d="M10 1v4h4" fill="none" stroke="#d97706" stroke-width="1.6"/><text x="8" y="13.5" text-anchor="middle" font-size="4.8" font-weight="800" fill="#d97706" font-family="sans-serif">{}</text></svg></button>
+      <button id="btnExportPdf" title="Save as PDF" style="padding:6px 8px;"><svg width="20" height="22" viewBox="0 0 16 18" style="display:block;"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="#dc2626" stroke-width="1.6"/><path d="M10 1v4h4" fill="none" stroke="#dc2626" stroke-width="1.6"/><text x="8" y="13.5" text-anchor="middle" font-size="4.8" font-weight="800" fill="#dc2626" font-family="sans-serif">PDF</text></svg></button>
     </div>
   </div>
   <input type="search" id="sermonSearch" placeholder="🔍 Search sermons by title, series, passage, tag, or notes..." style="width:100%;margin-bottom:14px;padding:9px 12px;border-radius:8px;" />
@@ -49,7 +51,8 @@
       <button data-block="TITLE" class="keep-aa-btn block-pill-btn" title="Title (Bold H1)">Title</button>
       <button data-block="SUBTITLE" class="keep-aa-btn block-pill-btn" title="Subtitle (Bold Italic H2)">Subtitle</button>
       <button data-block="PARAGRAPH" class="keep-aa-btn block-pill-btn" title="Paragraph (Normal Text)">Paragraph</button>
-      <span class="save-status" id="saveStatus">Saved</span>
+      <button type="button" id="btnManualSave" class="keep-aa-btn block-pill-btn primary" title="Save Sermon Now">Save</button>
+      <span class="save-status" id="saveStatus" title="Saved" style="color:#22c55e;font-weight:800;font-size:1rem;">✓</span>
     </div>
   </section>
 

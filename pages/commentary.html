@@ -46,14 +46,15 @@
       <button id="btnScanRefs" title="Link Scripture References">🔍</button>
     </div>
 
-    <div class="keep-bottom-strip" style="gap:5px; overflow-x:auto;">
-      <button id="btnToggleFormat" class="keep-aa-btn" title="Text Formatting"><u>A</u>a</button>
-      <button id="btnInsertChecklist" class="keep-aa-btn" title="Add Bullet Point">☑</button>
-      <button data-block="TITLE" class="keep-aa-btn block-pill-btn" title="Title (Bold H1)">Title</button>
-      <button data-block="SUBTITLE" class="keep-aa-btn block-pill-btn" title="Subtitle (Bold Italic H2)">Subtitle</button>
-      <button data-block="PARAGRAPH" class="keep-aa-btn block-pill-btn" title="Paragraph (Normal Text)">Paragraph</button>
-      <span class="save-status" id="saveStatus">Saved</span>
-    </div>
+    <div class="keep-bottom-strip" style="gap:5px; overflow-x:auto; align-items:center;">
+  <button type="button" id="btnToggleFormat" class="keep-aa-btn" title="Text Formatting"><u>A</u>a</button>
+  <button type="button" id="btnInsertChecklist" class="keep-aa-btn" title="Add Bullet Point">☑</button>
+  <button type="button" data-block="TITLE" class="keep-aa-btn block-pill-btn" title="Title (Bold H1)">Title</button>
+  <button type="button" data-block="SUBTITLE" class="keep-aa-btn block-pill-btn" title="Subtitle (Bold Italic H2)">Subtitle</button>
+  <button type="button" data-block="PARAGRAPH" class="keep-aa-btn block-pill-btn" title="Paragraph (Normal Text)">Paragraph</button>
+  <button type="button" id="btnManualSaveSermon" class="keep-aa-btn" style="margin-left:auto; background:var(--accent-gold, #B9A38B); color:#2C1F33; font-weight:700; padding:4px 10px; border-radius:8px;">Save</button>
+  <span class="save-status" id="saveStatus" style="color:#16a34a; font-weight:800; font-size:1.05rem; min-width:18px; text-align:center;" title="All changes saved">✓</span>
+</div>
   </section>
 
 </main>

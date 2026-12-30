@@ -1,9 +1,10 @@
+import { bookmarkCurrentVerse, toggleAudioBibleBar, renderExplorePage } from "./explore.js";
 import { initVerseHighlighter } from "./highlights.js";
 import { initBibleAiDrawer } from "./ai-study.js";
 import { getCommentatorsForBook, CommentaryService } from "./commentary.js";
 import { MOCK_BIBLES, BIBLE_BOOKS, BOOK_METADATA } from "./config.js";
 import { BibleService, initBiblePane } from "./bible.js";
-import { loadSermons, createNewSermon, initEditorPane, exportSermon, parseScriptureReferences } from "./editor.js";
+import { loadSermons, createNewSermon, initEditorPane, exportSermon, parseScriptureReferences, autoFillSermonDetails } from "./editor.js";
 
 const state = {
   bibleId: "ASV", compareBibleId: "KJV", compareMode: false,
@@ -24,7 +25,7 @@ const $ = (id) => document.getElementById(id);
 function syncNavState() {
   $("btnNavStudy").classList.toggle("active", state.currentPage === "study" && !state.compareMode);
   $("btnNavCompare").classList.toggle("active", state.currentPage === "study" && state.compareMode);
-  $("btnNavSermons").classList.toggle("active", state.currentPage === "sermons");
+  if ($("btnNavExplore")) $("btnNavExplore").classList.toggle("active", ["sermons","theology","quotes"].includes(state.currentPage));
   if ($("btnNavCommentary")) $("btnNavCommentary").classList.toggle("active", state.currentPage === "commentary");
 }
 
@@ -37,9 +38,9 @@ async function navigate(page) {
   syncNavState();
 
   if ($("versePopover")) $("versePopover").classList.remove("visible");
-  const res = await fetch(`./pages/${page}.html`);
+  const res = await fetch(`./pages/${page}.html?v=${Date.now()}`, { cache: "no-store" });
   $("pageContainer").innerHTML = await res.text();
-  if (page !== "study") {
+  if (page !== "study" && document.getElementById("sermonEditor")) {
     state.activeEditorControls = initEditorPane(state, state.bibleControls, () => navigate("sermons"));
     if ($("biblePane")) $("biblePane").style.height = page === "commentary" ? "58%" : "52%";
     let dragSplit = false;
@@ -66,6 +67,7 @@ async function navigate(page) {
         ? `<blockquote><strong>${ref} (${abbr}):</strong> “${verses[state.selectedVerse]}”</blockquote><p><br></p>`
         : `<span class="scripture-pill" data-ref="${ref}" contenteditable="false">${ref}</span>&nbsp;`;
       document.execCommand("insertHTML", false, snippet);
+      autoFillSermonDetails(state, BOOK_METADATA[state.bookId].name, state.chapter, state.selectedVerse, verses[state.selectedVerse]);
       if (editorControls) editorControls.saveCurrentSermon();
     });
     editorControls = initEditorPane(state, state.bibleControls, () => navigate("sermons"));
@@ -199,7 +201,7 @@ async function navigate(page) {
     };
   }
 
-  } else if (page === "sermons") {
+  } else if (page === "theology" || page === "quotes") { renderExplorePage(page, state, navigate); } else if (page === "sermons") {
     renderSermonList();
     if ($("sermonEditor")) {
       $("sermonEditor").addEventListener("input", () => renderSermonList($("sermonSearch")?.value || ""));
@@ -211,6 +213,7 @@ async function navigate(page) {
     $("btnNewSermon").onclick = () => { createNewSermon(state, false); navigate("study"); };
     $("btnExportMd").onclick = () => exportSermon(state, "md");
     $("btnExportJson").onclick = () => exportSermon(state, "json");
+    if ($("btnExportPdf")) $("btnExportPdf").onclick = () => exportSermon(state, "pdf");
   }
 }
 
@@ -268,7 +271,8 @@ async function togglePreachingMode() {
 
 
 function handleNavClick(target) {
-  if (document.body.classList.contains("preach-mode")) {
+  document.getElementById("exploreMenuPopover")?.hidePopover?.();
+  if (document.body.classList.contains("preaching-mode")) {
     togglePreachingMode();
   }
   if (target === "study") {
@@ -292,10 +296,28 @@ function handleNavClick(target) {
 $("btnNavStudy").onclick = () => handleNavClick("study");
 $("btnNavCompare").onclick = () => handleNavClick("parallel");
 $("btnNavCommentary").onclick = () => handleNavClick("commentary");
-$("btnNavSermons").onclick = () => handleNavClick("sermons");
+const navExp = $("btnNavExplore"), expPop = $("exploreMenuPopover");
+if (navExp && expPop) {
+  navExp.onclick = (e) => { e.preventDefault(); e.stopPropagation(); expPop.style.display = (expPop.style.display === "none" || !expPop.style.display) ? "grid" : "none"; };
+  expPop.querySelectorAll("[data-explore]").forEach(btn => {
+    btn.onclick = async (e) => {
+      e.stopPropagation(); expPop.style.display = "none";
+      const act = btn.dataset.explore;
+      if (act === "sermons") handleNavClick("sermons");
+      else if (act === "audio") { if (state.currentPage !== "study") await navigate("study"); toggleAudioBibleBar(state); }
+      else openExploreModal(act, state, navigate);
+    };
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#exploreMenuPopover, #btnNavExplore")) expPop.style.display = "none"; });
+}
+window.openCommentaryFor = (commId) => { if (commId) state.commentaryId = commId; navigate("commentary"); };
 
+const savedTheme = localStorage.getItem("preachers_theme_pref");
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 $("btnTheme").onclick = () => {
-  document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("preachers_theme_pref", next);
 };
 $("btnPreachMode").onclick = togglePreachingMode;
 $("btnClosePopover").onclick = () => $("versePopover").classList.remove("visible");
@@ -429,3 +451,8 @@ initPopoverDrag();
 initBibleAiDrawer(state, () => document.getElementById("sermonEditor"));
 
 initVerseHighlighter(state);
+
+
+
+
+window.appNavigate = (p) => navigate(p);

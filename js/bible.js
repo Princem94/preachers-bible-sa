@@ -1,3 +1,4 @@
+import { listAvailableAudioBibles, getPreferredAudioStableId, setPreferredAudioStableId, fetchYouVersionChapterAudio, isChapterAudioCached, saveChapterAudioOffline, removeChapterAudioOffline, resolvePlaybackSrc } from "./audio.js";
 import { FastCache } from "./fast-cache.js";
 import { LexiconService } from "./lexicon.js";
 
@@ -446,6 +447,7 @@ export function initBiblePane(state, onInsertVerse) {
     container.querySelectorAll(".verse-item").forEach(el => {
       el.addEventListener("click", () => selectVerse(el.dataset.verse, false));
     });
+  syncChapterAudio(false);
     container.querySelectorAll(".greek-word").forEach(gw => {
       gw.addEventListener("click", async (e) => {
         e.stopPropagation();
@@ -591,6 +593,192 @@ export function initBiblePane(state, onInsertVerse) {
   renderBible().then(() => {
     if (state.selectedVerse) selectVerse(state.selectedVerse, true);
   });
+  function makeDockDraggable(dock, handle) {
+    let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button, select, option, audio")) return;
+      dragging = true;
+      const rect = dock.getBoundingClientRect();
+      dock.style.left = rect.left + "px";
+      dock.style.top = rect.top + "px";
+      dock.style.right = "auto";
+      dock.style.bottom = "auto";
+      dock.style.margin = "0";
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const maxX = Math.max(8, window.innerWidth - dock.offsetWidth - 8);
+      const maxY = Math.max(8, window.innerHeight - dock.offsetHeight - 8);
+      const nextX = Math.min(maxX, Math.max(8, origLeft + (e.clientX - startX)));
+      const nextY = Math.min(maxY, Math.max(8, origTop + (e.clientY - startY)));
+      dock.style.left = nextX + "px";
+      dock.style.top = nextY + "px";
+    });
+    const stopDrag = () => { dragging = false; };
+    handle.addEventListener("pointerup", stopDrag);
+    handle.addEventListener("pointercancel", stopDrag);
+  }
+
+  function ensureFloatingAudioDock() {
+    let dock = $("floatingAudioDock");
+    if (dock) return dock;
+    dock = document.createElement("div");
+    dock.id = "floatingAudioDock";
+    dock.style.display = "none";
+    dock.innerHTML = `
+      <div class="audio-drag-header" id="audioDragHandle" title="Drag to move player">
+        <div style="display:flex; gap:5px; align-items:center; min-width:0; flex:1; overflow:hidden;">
+          <span class="audio-grip">⠿</span>
+          <span id="audioChapterLabel">John 3</span>
+          <select id="selAudioVersion" title="Choose Audio Version"></select>
+        </div>
+        <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
+          <button type="button" id="btnSaveAudioOffline" class="audio-btn">📥 Save</button>
+          <button type="button" id="btnMinimizeAudioDock" class="audio-btn" title="Minimize / Expand">▾</button>
+          <button type="button" id="btnCloseAudioDrawer" class="audio-btn" title="Stop & Close">✕</button>
+        </div>
+      </div>
+      <audio id="bsbAudioPlayer" controls preload="none"></audio>
+    `;
+    document.body.appendChild(dock);
+    makeDockDraggable(dock, dock.querySelector("#audioDragHandle"));
+    return dock;
+  }
+
+  let activeObjectUrl = null;
+  let currentAudioMeta = null;
+
+  async function populateAudioVersionSelect() {
+    const sel = $("selAudioVersion");
+    if (!sel) return;
+    const list = await listAvailableAudioBibles(state.bibleId);
+    const saved = getPreferredAudioStableId();
+    sel.innerHTML = "";
+    if (!list.length) {
+      sel.add(new Option("Default Audio", ""));
+      return;
+    }
+    list.forEach(item => {
+      let cleanTitle = item.title.replace(/Berean Standard Audio Bible\s*-?\s*\(Non-drama\)/i, "Berean (No Drama)").replace(/New Testament Audio Bible/i, "NT Audio");
+      const label = item.dramatized && !/drama/i.test(cleanTitle) ? `${cleanTitle} (Drama)` : cleanTitle;
+      sel.add(new Option(label, item.stableId));
+    });
+    if (saved && list.some(x => x.stableId === saved)) {
+      sel.value = saved;
+    }
+  }
+
+  async function syncChapterAudio(autoPlay = false) {
+    const dock = ensureFloatingAudioDock();
+    const player = $("bsbAudioPlayer");
+    const label = $("audioChapterLabel");
+    const saveBtn = $("btnSaveAudioOffline");
+    const pillTxt = $("audioPillText");
+    const sel = $("selAudioVersion");
+    if (!player) return;
+
+    const dockVisible = dock.style.display !== "none";
+    const bookName = BOOK_METADATA[state.bookId]?.name || state.bookId;
+    if (label) label.textContent = `🎧 ${bookName} ${state.chapter}`;
+
+    if (!dockVisible && !autoPlay) return;
+
+    await populateAudioVersionSelect();
+    const chosenStableId = sel?.value || getPreferredAudioStableId();
+
+    try {
+      const meta = await fetchYouVersionChapterAudio(state.bibleId, state.bookId, state.chapter, chosenStableId);
+      currentAudioMeta = meta;
+      const cached = await isChapterAudioCached(meta.stableKey);
+
+      if (pillTxt) pillTxt.textContent = cached ? "Listen ✓" : "Listen";
+      if (saveBtn) {
+        saveBtn.textContent = cached ? "✓ Saved" : "📥 Save";
+        saveBtn.classList.toggle("saved", cached);
+        saveBtn.dataset.cached = cached ? "1" : "0";
+      }
+
+      if (activeObjectUrl) { URL.revokeObjectURL(activeObjectUrl); activeObjectUrl = null; }
+      const { src, offline } = await resolvePlaybackSrc(meta.stableKey, meta.mp3Url);
+      if (offline) activeObjectUrl = src;
+
+      if (player.dataset.stableKey !== meta.stableKey || !player.src) {
+        player.src = src;
+        player.dataset.stableKey = meta.stableKey;
+      }
+      if (autoPlay) player.play().catch(() => {});
+    } catch (e) {
+      if (label) label.textContent = `⚠ Audio unavailable: ${bookName} ${state.chapter}`;
+    }
+  }
+
+  ensureFloatingAudioDock();
+
+  if ($("selAudioVersion")) {
+    $("selAudioVersion").onchange = async (e) => {
+      setPreferredAudioStableId(e.target.value);
+      const wasPlaying = $("bsbAudioPlayer") && !$("bsbAudioPlayer").paused;
+      await syncChapterAudio(wasPlaying);
+    };
+  }
+
+  if ($("btnMinimizeAudioDock")) {
+    $("btnMinimizeAudioDock").onclick = () => {
+      const player = $("bsbAudioPlayer");
+      const btn = $("btnMinimizeAudioDock");
+      if (!player) return;
+      const hidden = player.style.display === "none";
+      player.style.display = hidden ? "block" : "none";
+      btn.textContent = hidden ? "▾" : "▴";
+    };
+  }
+
+  if ($("btnToggleAudioPane")) {
+    $("btnToggleAudioPane").onclick = async () => {
+      const dock = ensureFloatingAudioDock();
+      const willOpen = dock.style.display === "none";
+      dock.style.display = willOpen ? "block" : "none";
+      if (willOpen) await syncChapterAudio(true);
+    };
+  }
+
+  if ($("btnCloseAudioDrawer")) {
+    $("btnCloseAudioDrawer").onclick = () => {
+      const dock = $("floatingAudioDock");
+      if (dock) dock.style.display = "none";
+      if ($("bsbAudioPlayer")) $("bsbAudioPlayer").pause();
+    };
+  }
+
+  if ($("btnSaveAudioOffline")) {
+    $("btnSaveAudioOffline").onclick = async () => {
+      const btn = $("btnSaveAudioOffline");
+      const sel = $("selAudioVersion");
+      const chosenStableId = sel?.value || getPreferredAudioStableId();
+      btn.disabled = true;
+      btn.textContent = "⏳ Saving...";
+      try {
+        const meta = currentAudioMeta || await fetchYouVersionChapterAudio(state.bibleId, state.bookId, state.chapter, chosenStableId);
+        if (btn.dataset.cached === "1") {
+          await removeChapterAudioOffline(meta.stableKey);
+        } else {
+          await saveChapterAudioOffline(meta.stableKey, meta.mp3Url);
+        }
+        await syncChapterAudio(false);
+      } catch (e) {
+        btn.textContent = "⚠ Failed";
+        setTimeout(() => syncChapterAudio(false), 2000);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  }
+
   return { populateChapters, renderBible, selectVerse };
 }
 

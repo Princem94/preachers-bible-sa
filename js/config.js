@@ -82,7 +82,9 @@ BIBLE_BOOKS.push(
 );
 
 export const BOOK_METADATA = Object.fromEntries(BIBLE_BOOKS.map(b => [b.id, b]));
-export const MOCK_BIBLES = { ...DEFAULT_BIBLES };
+export const MOCK_BIBLES = {
+  "111": { id: 111, abbr: "NIV", name: "New International Version (Online)", lang: "en" },
+  "59": { id: 59, abbr: "ESV", name: "English Standard Version (Online)", lang: "en" }, ...DEFAULT_BIBLES };
 
 export const MOCK_PASSAGES = {
   "1174.JHN.3": {
