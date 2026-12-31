@@ -34,7 +34,7 @@ async function fetchPageHtml(page) {
   if (pageHtmlCache[page]) return pageHtmlCache[page];
   let html = null;
   try {
-    const res = await fetch(`./pages/${page}.html?v=1.5.2`);
+    const res = await fetch(`./pages/${page}.html?v=1.6.0`);
     if (!res.ok) throw new Error("HTTP " + res.status);
     html = await res.text();
   } catch (err) {
