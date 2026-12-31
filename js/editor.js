@@ -234,6 +234,20 @@ export function initEditorPane(state, bibleControls, onNavigateSermons) {
     }
   });
 
+  
+  const syncExegesisGuide = (show = false) => {
+    const el = $("sermonEditor");
+    if (!el) return;
+    const empty = el.textContent.replace(/\u200B/g, "").trim() === "";
+    el.classList.toggle("is-empty", empty);
+    if (show && empty) el.dataset.showGuide = "1";
+    if (!empty) delete el.dataset.showGuide;
+  };
+  syncExegesisGuide(false);
+  $("sermonEditor").addEventListener("focus", () => syncExegesisGuide(true));
+  $("sermonEditor").addEventListener("click", () => syncExegesisGuide(true));
+  $("sermonEditor").addEventListener("input", () => syncExegesisGuide(false));
+  
   $("sermonEditor").addEventListener("input", () => {
     const cur = getCurrentBlockEl();
     if (cur && cur.tagName === "H1") {
