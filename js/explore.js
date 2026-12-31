@@ -46,17 +46,31 @@ export function bookmarkCurrentVerse(state, verseText) {
   saveQuotes(list); alert(`Saved ${ref} to Bookmarks 🔖`);
 }
 export function toggleAudioBibleBar() {}
+let _theologyDocsCache = null;
+async function loadTheologyDocs() {
+  if (_theologyDocsCache) return _theologyDocsCache;
+  try {
+    const res = await fetch("./data/theology-quotes.json");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    _theologyDocsCache = Array.isArray(data) && data.length ? data : BASE_DOCS;
+  } catch (err) {
+    console.warn("theology-quotes.json load failed, using built-in docs:", err);
+    _theologyDocsCache = BASE_DOCS;
+  }
+  return _theologyDocsCache;
+}
+
 export async function renderExplorePage(mode, state, navigateFn) {
-  const loadedDocs = await fetch("./data/theology-quotes.json?v=" + Date.now()).then(r => r.ok ? r.json() : BASE_DOCS).catch(() => BASE_DOCS);
   if (mode === "theology") {
     let activeEra = null;
-    const baseLoaded = await fetch("./data/theology-quotes.json?v=" + Date.now()).then(r => r.ok ? r.json() : BASE_DOCS).catch(() => BASE_DOCS);
+    const baseLoaded = await loadTheologyDocs();
     const getAllDocs = () => [...getAiTheologyDocs(), ...baseLoaded];
     const draw = () => {
       const docs = getAllDocs(), grid = document.getElementById("theologyEraGrid"), listEl = document.getElementById("theologyList");
       if (!activeEra) {
         grid.style.display = "grid"; listEl.innerHTML = "";
-        grid.innerHTML = ERA_CARDS.map(c => `<div class="era-tile" data-era="${c.id}"><div class="era-hero-box"><img src="${c.img}" alt="${c.label}" /></div><div class="era-tile-title">${c.label}</div><div class="era-tile-count">${docs.filter(d => d.era === c.id).length}</div></div>`).join("");
+        grid.innerHTML = ERA_CARDS.map(c => `<div class="era-tile" data-era="${c.id}"><div class="era-hero-box"><img src="${c.img}" alt="${c.label}" loading="lazy" onerror="this.onerror=null;this.src='./icon.svg';" /></div><div class="era-tile-title">${c.label}</div><div class="era-tile-count">${docs.filter(d => d.era === c.id).length}</div></div>`).join("");
         grid.querySelectorAll(".era-tile").forEach(t => t.onclick = () => { activeEra = t.dataset.era; draw(); });
       } else {
         grid.style.display = "none";

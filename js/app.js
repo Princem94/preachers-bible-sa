@@ -30,9 +30,27 @@ function syncNavState() {
 }
 
 const pageHtmlCache = {};
+async function fetchPageHtml(page) {
+  if (pageHtmlCache[page]) return pageHtmlCache[page];
+  let html = null;
+  try {
+    const res = await fetch(`./pages/${page}.html?v=1.5.2`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    html = await res.text();
+  } catch (err) {
+    console.warn("Page fetch failed, retrying without cache:", page, err);
+    const res = await fetch(`./pages/${page}.html`, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    html = await res.text();
+  }
+  pageHtmlCache[page] = html;
+  return html;
+}
+
 async function navigate(page) {
   const expStack = document.getElementById("exploreStack");
   if (expStack) expStack.hidden = true;
+  try {
   if (document.body.classList.contains("preaching-mode") && page !== "study") {
     state.preachingMode = false;
     document.body.classList.remove("preaching-mode");
@@ -42,15 +60,14 @@ async function navigate(page) {
     state.activeEditorControls.saveCurrentSermon();
   }
   state.currentPage = page;
-  window.location.hash = page;
+  if (window.location.hash !== "#" + page) window.location.hash = page;
   syncNavState();
 
   if ($("versePopover")) $("versePopover").classList.remove("visible");
-  if (!pageHtmlCache[page]) {
-    const res = await fetch(`./pages/${page}.html`);
-    pageHtmlCache[page] = await res.text();
-  }
-  $("pageContainer").innerHTML = pageHtmlCache[page];
+  const html = await fetchPageHtml(page);
+  const container = $("pageContainer");
+  if (!container) return;
+  container.innerHTML = html;
   if (page !== "study" && document.getElementById("sermonEditor")) {
     state.activeEditorControls = initEditorPane(state, state.bibleControls, () => navigate("sermons"));
     if ($("biblePane")) $("biblePane").style.height = page === "commentary" ? "58%" : "52%";
@@ -215,7 +232,11 @@ async function navigate(page) {
   } else if (page === "theology" || page === "quotes") {
     if ($("btnBackFromTheology")) $("btnBackFromTheology").onclick = () => handleNavClick("study");
     if ($("btnBackFromQuotes")) $("btnBackFromQuotes").onclick = () => handleNavClick("study");
-    renderExplorePage(page, state, navigate);
+    try {
+      await renderExplorePage(page, state, navigate);
+    } catch (err) {
+      console.error("Explore render failed:", err);
+    }
   } else if (page === "sermons") {
     if ($("btnBackFromSermons")) $("btnBackFromSermons").onclick = () => handleNavClick("study");
     renderSermonList();
@@ -230,6 +251,9 @@ async function navigate(page) {
     $("btnExportMd").onclick = () => exportSermon(state, "md");
     $("btnExportJson").onclick = () => exportSermon(state, "json");
     if ($("btnExportPdf")) $("btnExportPdf").onclick = () => exportSermon(state, "pdf");
+  }
+  } catch (err) {
+    console.error("Navigation failed for page:", page, err);
   }
 }
 
@@ -287,6 +311,8 @@ async function togglePreachingMode() {
 
 
 function handleNavClick(target) {
+  const expStackEl = document.getElementById("exploreStack");
+  if (expStackEl) expStackEl.hidden = true;
   document.getElementById("exploreMenuPopover")?.hidePopover?.();
   if (document.body.classList.contains("preaching-mode")) {
     togglePreachingMode();
@@ -306,6 +332,8 @@ function handleNavClick(target) {
     navigate("commentary");
   } else if (target === "sermons") {
     navigate("sermons");
+  } else if (target === "theology" || target === "quotes") {
+    navigate(target);
   }
 }
 
@@ -313,7 +341,8 @@ $("btnNavStudy").onclick = () => handleNavClick("study");
 $("btnNavCompare").onclick = () => handleNavClick("parallel");
 $("btnNavCommentary").onclick = () => handleNavClick("commentary");
 const navExp = $("btnNavExplore"), expStack = $("exploreStack");
-if (navExp && expStack) {
+if (navExp && expStack && !navExp.dataset.exploreWired) {
+  navExp.dataset.exploreWired = "1";
   navExp.onclick = (e) => {
     e.preventDefault();
     e.stopPropagation();
