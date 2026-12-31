@@ -29,7 +29,15 @@ function syncNavState() {
   if ($("btnNavCommentary")) $("btnNavCommentary").classList.toggle("active", state.currentPage === "commentary");
 }
 
+const pageHtmlCache = {};
 async function navigate(page) {
+  const expStack = document.getElementById("exploreStack");
+  if (expStack) expStack.hidden = true;
+  if (document.body.classList.contains("preaching-mode") && page !== "study") {
+    state.preachingMode = false;
+    document.body.classList.remove("preaching-mode");
+    if ($("btnPreachMode")) $("btnPreachMode").textContent = "📖 Preach";
+  }
   if (state.activeEditorControls && typeof state.activeEditorControls.saveCurrentSermon === "function") {
     state.activeEditorControls.saveCurrentSermon();
   }
@@ -38,8 +46,11 @@ async function navigate(page) {
   syncNavState();
 
   if ($("versePopover")) $("versePopover").classList.remove("visible");
-  const res = await fetch(`./pages/${page}.html?v=${Date.now()}`, { cache: "no-store" });
-  $("pageContainer").innerHTML = await res.text();
+  if (!pageHtmlCache[page]) {
+    const res = await fetch(`./pages/${page}.html`);
+    pageHtmlCache[page] = await res.text();
+  }
+  $("pageContainer").innerHTML = pageHtmlCache[page];
   if (page !== "study" && document.getElementById("sermonEditor")) {
     state.activeEditorControls = initEditorPane(state, state.bibleControls, () => navigate("sermons"));
     if ($("biblePane")) $("biblePane").style.height = page === "commentary" ? "58%" : "52%";
@@ -201,7 +212,12 @@ async function navigate(page) {
     };
   }
 
-  } else if (page === "theology" || page === "quotes") { renderExplorePage(page, state, navigate); } else if (page === "sermons") {
+  } else if (page === "theology" || page === "quotes") {
+    if ($("btnBackFromTheology")) $("btnBackFromTheology").onclick = () => handleNavClick("study");
+    if ($("btnBackFromQuotes")) $("btnBackFromQuotes").onclick = () => handleNavClick("study");
+    renderExplorePage(page, state, navigate);
+  } else if (page === "sermons") {
+    if ($("btnBackFromSermons")) $("btnBackFromSermons").onclick = () => handleNavClick("study");
     renderSermonList();
     if ($("sermonEditor")) {
       $("sermonEditor").addEventListener("input", () => renderSermonList($("sermonSearch")?.value || ""));
@@ -296,19 +312,26 @@ function handleNavClick(target) {
 $("btnNavStudy").onclick = () => handleNavClick("study");
 $("btnNavCompare").onclick = () => handleNavClick("parallel");
 $("btnNavCommentary").onclick = () => handleNavClick("commentary");
-const navExp = $("btnNavExplore"), expPop = $("exploreMenuPopover");
-if (navExp && expPop) {
-  navExp.onclick = (e) => { e.preventDefault(); e.stopPropagation(); expPop.style.display = (expPop.style.display === "none" || !expPop.style.display) ? "grid" : "none"; };
-  expPop.querySelectorAll("[data-explore]").forEach(btn => {
-    btn.onclick = async (e) => {
-      e.stopPropagation(); expPop.style.display = "none";
-      const act = btn.dataset.explore;
-      if (act === "sermons") handleNavClick("sermons");
-      else if (act === "audio") { if (state.currentPage !== "study") await navigate("study"); toggleAudioBibleBar(state); }
-      else openExploreModal(act, state, navigate);
+const navExp = $("btnNavExplore"), expStack = $("exploreStack");
+if (navExp && expStack) {
+  navExp.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    expStack.hidden = !expStack.hidden;
+  };
+  expStack.querySelectorAll("[data-page]").forEach(btn => {
+    btn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      expStack.hidden = true;
+      navigate(btn.dataset.page);
     };
   });
-  document.addEventListener("click", (e) => { if (!e.target.closest("#exploreMenuPopover, #btnNavExplore")) expPop.style.display = "none"; });
+  document.addEventListener("click", (e) => {
+    if (!expStack.hidden && !e.target.closest("#exploreStack, #btnNavExplore")) {
+      expStack.hidden = true;
+    }
+  });
 }
 window.openCommentaryFor = (commId) => { if (commId) state.commentaryId = commId; navigate("commentary"); };
 

@@ -16,6 +16,7 @@ export function getCommentatorsForBook(bookId) {
 }
 
 const memoryCache = {};
+const inflightCache = {};
 export const CommentaryService = {
   async getChapter(commId, bookId, chapter) {
     try {
@@ -37,9 +38,11 @@ export const CommentaryService = {
           }
           memoryCache.mlg = merged;
         } else {
-          const res = await fetch(`./data/commentaries/${commId}.json`);
-          if (!res.ok) return null;
-          memoryCache[commId] = await res.json();
+          if (!inflightCache[commId]) {
+            inflightCache[commId] = fetch(`./data/commentaries/${commId}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+          }
+          memoryCache[commId] = await inflightCache[commId];
+          if (!memoryCache[commId]) return null;
         }
       }
       const chData = memoryCache[commId]?.[bookId]?.[String(chapter)] || null;

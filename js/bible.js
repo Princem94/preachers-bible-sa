@@ -59,14 +59,17 @@ const OFFLINE_BIBLE_FILES = {
   "LXX": "./data/bibles/lxx.json"
 };
 const offlineBundleCache = {};
+const offlineBundlePromises = {};
 async function loadOfflineBundleChapter(bibleId, bookId, chapter) {
   const file = OFFLINE_BIBLE_FILES[String(bibleId)] || OFFLINE_BIBLE_FILES[String(bibleId).toUpperCase()];
   if (!file) return null;
   try {
     if (!offlineBundleCache[file]) {
-      const res = await fetch(file);
-      if (!res.ok) return null;
-      offlineBundleCache[file] = await res.json();
+      if (!offlineBundlePromises[file]) {
+        offlineBundlePromises[file] = fetch(file).then(r => r.ok ? r.json() : null).catch(() => null);
+      }
+      offlineBundleCache[file] = await offlineBundlePromises[file];
+      if (!offlineBundleCache[file]) return null;
     }
     const chData = offlineBundleCache[file]?.[bookId]?.[String(chapter)];
     return (chData && Object.keys(chData).length > 0) ? chData : null;
@@ -253,8 +256,10 @@ export const BibleService = {
     
     if (String(bibleId) === "CZB24") return getCzb24Chapter(bookId, chapter);
     const key = `${bibleId}.${bookId}.${chapter}`;
+    const fastCached = await FastCache.get(CACHE_PREFIX + key);
+    if (fastCached) return fastCached;
     const cached = localStorage.getItem(CACHE_PREFIX + key);
-    if (cached) return JSON.parse(cached);
+    if (cached) { const parsed = JSON.parse(cached); FastCache.set(CACHE_PREFIX + key, parsed); return parsed; }
 
     try {
       const actualId = MOCK_BIBLES[bibleId]?.id || bibleId;

@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#2C1F33" />
   <title>PreacherSA</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=1.5.0">
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=1.5.0">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=1.5.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=1.5.1">
     <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/layout.css" />
 </head>
@@ -76,18 +76,5 @@
 
 
 
-<script>
-(function(){
-  const s = document.getElementById("exploreStack"), b = document.getElementById("btnNavExplore");
-  if (!s || !b) return;
-  b.addEventListener("click", (e) => { e.stopPropagation(); s.hidden = !s.hidden; });
-  s.querySelectorAll("[data-page]").forEach(btn => btn.addEventListener("click", (e) => {
-    e.stopPropagation(); s.hidden = true; if (window.appNavigate) window.appNavigate(btn.dataset.page);
-  }));
-  document.addEventListener("click", (e) => {
-    if (!s.hidden && !e.target.closest("#exploreStack") && !e.target.closest("#btnNavExplore")) s.hidden = true;
-  });
-})();
-</script>
 </body>
 </html>

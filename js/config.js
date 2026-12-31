@@ -1,6 +1,9 @@
 export const YOUVERSION_CONFIG = {
-  baseUrl: "https://youversion.com",
-  get apiKey() { let k = localStorage.getItem("yv_api_key"); if (!k) { k = prompt("Enter YouVersion API Key:"); if (k) localStorage.setItem("yv_api_key", k.trim()); } return k || ""; }
+  baseUrl: "https://api.youversion.com/v1",
+  defaultKey: "9LlnuvEu0LQgzcv3LawdGGg3GuavlByWOUJfarUgQavEIhat",
+  get apiKey() {
+    return (localStorage.getItem("yv_api_key") || this.defaultKey || "").trim();
+  }
 };
 
 export const DEFAULT_BIBLES = {
