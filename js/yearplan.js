@@ -30,7 +30,19 @@ export async function renderYearPlanPage(state, navigateFn) {
     if (banner && tPlan && (!tDone.ot || !tDone.nt)) {
       banner.style.display = "block";
       document.getElementById("ypUrgentText").textContent = `${todayStr}: ${tPlan.ot} & ${tPlan.nt} — ${!tDone.ot && !tDone.nt ? "Both readings pending" : !tDone.ot ? "OT reading pending" : "NT/Psalm reading pending"}`;
-      document.getElementById("btnYpUrgentRead").onclick = async () => { state.bookId = !tDone.ot ? tPlan.otBook : tPlan.ntBook; state.chapter = !tDone.ot ? tPlan.otCh : tPlan.ntCh; state.selectedVerse = null; await navigateFn("study"); };
+      const selUrg = document.getElementById("selYpUrgentPassage");
+      if (selUrg) {
+        selUrg.innerHTML = `<option value="ot">${tPlan.ot} ${tDone.ot ? "✓" : ""}</option><option value="nt">${tPlan.nt} ${tDone.nt ? "✓" : ""}</option>`;
+        if (tDone.ot && !tDone.nt) selUrg.value = "nt";
+      }
+      document.getElementById("btnYpUrgentRead").onclick = async () => {
+        const pick = selUrg?.value === "nt" ? "nt" : "ot";
+        state.bookId = pick === "ot" ? tPlan.otBook : tPlan.ntBook;
+        state.chapter = pick === "ot" ? tPlan.otCh : tPlan.ntCh;
+        state.selectedVerse = null;
+        state.compareMode = false;
+        await navigateFn("study");
+      };
       document.getElementById("btnYpUrgentTick").onclick = () => { const cur = getDone(); cur[todayStr] = { ot: true, nt: true }; saveDone(cur); draw(); };
     } else if (banner) banner.style.display = "none";
 
