@@ -52,11 +52,42 @@ function exportMonthSchedule(plan, viewMonth, asPrint = false) {
   w.document.close();
 }
 
+
+const YP_BOOKS = [
+  ["GEN",["genesis","gen"]],["EXO",["exodus","exo","ex"]],["LEV",["leviticus","lev"]],["NUM",["numbers","num"]],["DEU",["deuteronomy","deu","deut"]],
+  ["JOS",["joshua","jos","josh"]],["JDG",["judges","jdg","judg"]],["RUT",["ruth","rut"]],["1SA",["1 samuel","1sam"]],["2SA",["2 samuel","2sam"]],
+  ["1KI",["1 kings","1ki","1 kgs"]],["2KI",["2 kings","2ki","2 kgs"]],["1CH",["1 chronicles","1ch","1 chr"]],["2CH",["2 chronicles","2ch","2 chr"]],
+  ["EZR",["ezra","ezr"]],["NEH",["nehemiah","neh"]],["EST",["esther","est"]],["JOB",["job"]],["PSA",["psalms","psalm","psa","ps"]],
+  ["PRO",["proverbs","pro","prov"]],["ECC",["ecclesiastes","ecc","eccl"]],["SNG",["song of solomon","sng","song"]],["ISA",["isaiah","isa"]],
+  ["JER",["jeremiah","jer"]],["LAM",["lamentations","lam"]],["EZK",["ezekiel","ezk","ezek"]],["DAN",["daniel","dan"]],["HOS",["hosea","hos"]],
+  ["JOL",["joel","jol"]],["AMO",["amos","amo"]],["OBA",["obadiah","oba"]],["JON",["jonah","jon"]],["MIC",["micah","mic"]],["NAM",["nahum","nam"]],
+  ["HAB",["habakkuk","hab"]],["ZEP",["zephaniah","zep"]],["HAG",["haggai","hag"]],["ZEC",["zechariah","zec"]],["MAL",["malachi","mal"]],
+  ["MAT",["matthew","mat","matt"]],["MRK",["mark","mrk","mk"]],["LUK",["luke","luk","lk"]],["JHN",["john","jhn","jn"]],["ACT",["acts","act"]],
+  ["ROM",["romans","rom"]],["1CO",["1 corinthians","1co","1 cor"]],["2CO",["2 corinthians","2co","2 cor"]],["GAL",["galatians","gal"]],
+  ["EPH",["ephesians","eph"]],["PHP",["philippians","php","phil"]],["COL",["colossians","col"]],["1TH",["1 thessalonians","1th"]],
+  ["2TH",["2 thessalonians","2th"]],["1TI",["1 timothy","1ti"]],["2TI",["2 timothy","2ti"]],["TIT",["titus","tit"]],["PHM",["philemon","phm"]],
+  ["HEB",["hebrews","heb"]],["JAS",["james","jas"]],["1PE",["1 peter","1pe"]],["2PE",["2 peter","2pe"]],["1JN",["1 john","1jn"]],
+  ["2JN",["2 john","2jn"]],["3JN",["3 john","3jn"]],["JUD",["jude","jud"]],["REV",["revelation","rev"]]
+];
+function resolvePlanTarget(planEntry, side) {
+  const bk = side === "nt" ? planEntry.ntBook : planEntry.otBook;
+  const ch = Number(side === "nt" ? planEntry.ntCh : planEntry.otCh);
+  if (bk && ch) return { bookId: bk, chapter: ch };
+  const label = String(side === "nt" ? planEntry.nt : planEntry.ot || "").trim();
+  const m = label.match(/^([1-3]?\s*[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)/i);
+  if (m) {
+    const raw = m[1].toLowerCase().replace(/\s+/g, " ").trim();
+    const found = YP_BOOKS.find(([, aliases]) => aliases.includes(raw));
+    if (found) return { bookId: found[0], chapter: Number(m[2]) || 1 };
+  }
+  return { bookId: side === "nt" ? "MAT" : "GEN", chapter: 1 };
+}
+
 export async function renderYearPlanPage(state, navigateFn) {
   const plan = await loadPlan(), now = new Date();
   const mmdd = now.toISOString().slice(5, 10) === "02-29" ? "02-28" : now.toISOString().slice(5, 10);
   const todayStr = "2027-" + mmdd;
-  let viewMonth = Number(todayStr.slice(5, 7)) - 1, selectedDay = todayStr;
+  let viewMonth = Number(todayStr.slice(5, 7)) - 1, selectedDay = todayStr, urgentSide = null;
 
   const draw = () => {
     const done = getDone();
@@ -74,16 +105,27 @@ export async function renderYearPlanPage(state, navigateFn) {
       const selUrg = document.getElementById("selYpUrgentPassage");
       if (selUrg) {
         selUrg.innerHTML = `<option value="ot">${tPlan.ot}${tDone.ot ? " ✓" : ""}</option><option value="nt">${tPlan.nt}${tDone.nt ? " ✓" : ""}</option>`;
-        if (tDone.ot && !tDone.nt) selUrg.value = "nt";
+        if (!urgentSide) urgentSide = (tDone.ot && !tDone.nt) ? "nt" : "ot";
+        selUrg.value = urgentSide;
+        selUrg.onchange = () => { urgentSide = selUrg.value; };
       }
       const openBtn = document.getElementById("btnYpUrgentRead");
       if (openBtn) {
         openBtn.onclick = async () => {
-          const pick = document.getElementById("selYpUrgentPassage")?.value === "nt" ? "nt" : "ot";
-          state.bookId = pick === "ot" ? tPlan.otBook : tPlan.ntBook;
-          state.chapter = Number(pick === "ot" ? tPlan.otCh : tPlan.ntCh) || 1;
+          const pick = (document.getElementById("selYpUrgentPassage")?.value || urgentSide || "ot") === "nt" ? "nt" : "ot";
+          const target = resolvePlanTarget(tPlan, pick);
+          state.bookId = target.bookId;
+          state.chapter = target.chapter;
           state.selectedVerse = null;
           state.compareMode = false;
+          try {
+            localStorage.setItem("preacher_last_passage", JSON.stringify({
+              bookId: state.bookId,
+              chapter: state.chapter,
+              verse: null,
+              commentaryId: state.commentaryId || "mhm"
+            }));
+          } catch {}
           await navigateFn("study");
         };
       }
@@ -133,7 +175,21 @@ export async function renderYearPlanPage(state, navigateFn) {
       </div>`;
     document.getElementById("chkYpOt").onchange = (e) => { const c = getDone(); c[selectedDay] = { ...(c[selectedDay] || {}), ot: e.target.checked }; saveDone(c); draw(); };
     document.getElementById("chkYpNt").onchange = (e) => { const c = getDone(); c[selectedDay] = { ...(c[selectedDay] || {}), nt: e.target.checked }; saveDone(c); draw(); };
-    const jumpTo = async (bk, ch, mode = "study", parallel = false) => { state.bookId = bk; state.chapter = ch; state.selectedVerse = null; state.compareMode = parallel; await navigateFn(mode); };
+    const jumpTo = async (bk, ch, mode = "study", parallel = false) => {
+      state.bookId = bk;
+      state.chapter = Number(ch) || 1;
+      state.selectedVerse = null;
+      state.compareMode = parallel;
+      try {
+        localStorage.setItem("preacher_last_passage", JSON.stringify({
+          bookId: state.bookId,
+          chapter: state.chapter,
+          verse: null,
+          commentaryId: state.commentaryId || "mhm"
+        }));
+      } catch {}
+      await navigateFn(mode);
+    };
     document.getElementById("btnYpOpenOt").onclick = () => jumpTo(p.otBook, p.otCh, "study", false);
     document.getElementById("btnYpParOt").onclick = () => jumpTo(p.otBook, p.otCh, "study", true);
     document.getElementById("btnYpOpenNt").onclick = () => jumpTo(p.ntBook, p.ntCh, "study", false);
