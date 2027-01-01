@@ -354,19 +354,28 @@ body.preaching-mode .scripture-pill {
 #verseActionBar.verse-action-bar {
   position: fixed !important;
   left: 50%;
+  top: auto;
   bottom: 72px;
   transform: translateX(-50%);
-  width: min(94vw, 410px) !important;
+  width: min(94vw, 390px) !important;
   max-width: 94vw !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
   flex-direction: column !important;
   align-items: stretch !important;
-  gap: 10px !important;
-  padding: 10px 12px 12px !important;
+  gap: 8px !important;
+  padding: 9px 12px 11px !important;
   border-radius: 18px !important;
   z-index: 960 !important;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38) !important;
+  user-select: none;
+}
+#verseActionBar.verse-action-bar.visible {
+  display: flex !important;
 }
 #verseActionBar .verse-bar-header {
   display: flex;
@@ -382,6 +391,12 @@ body.preaching-mode .scripture-pill {
 #verseActionBar .verse-bar-header:active {
   cursor: grabbing;
 }
+#verseActionBar .verse-grip {
+  color: var(--accent-gold, #B9A38B);
+  font-size: 1rem;
+  letter-spacing: -1px;
+  line-height: 1;
+}
 #verseActionBar #btnCloseVerseBar {
   padding: 4px 10px !important;
   border-radius: 999px !important;
@@ -391,21 +406,26 @@ body.preaching-mode .scripture-pill {
 }
 #verseActionBar .verse-bar-actions {
   display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 8px !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 7px !important;
   width: 100% !important;
 }
 #verseActionBar .verse-bar-actions button {
   min-width: 0 !important;
   width: 100% !important;
-  padding: 8px 4px !important;
+  height: 36px !important;
+  padding: 0 !important;
   border-radius: 11px !important;
-  font-size: 0.75rem !important;
-  font-weight: 600 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  text-align: center !important;
+  font-size: 1.08rem !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#verseActionBar #btnBookmarkVerse.bookmarked {
+  background: var(--accent-gold, #B9A38B) !important;
+  color: #2C1F33 !important;
+  border-color: var(--accent-gold, #B9A38B) !important;
 }
 
 .ai-drawer{position:fixed;inset:0;z-index:1050;background:var(--bg-app);color:var(--text-main);display:none;flex-direction:column}.ai-drawer.open{display:flex}.ai-drawer-header{height:48px;background:var(--bg-header);color:var(--header-text);border-bottom:1.5px solid var(--accent-gold);display:flex;align-items:center;justify-content:space-between;padding:0 12px;flex-shrink:0}.ai-drawer-header button{background:rgba(185,163,139,0.16);color:#f7f4f0;border-color:rgba(185,163,139,0.4)}.ai-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}.ai-msg{max-width:88%;padding:10px 13px;border-radius:12px;font-size:0.92rem;line-height:1.55}.ai-msg-user{align-self:flex-end;background:var(--bg-header);color:#f7f4f0;border:1px solid var(--accent-gold);border-bottom-right-radius:3px}.ai-msg-bot{align-self:flex-start;background:var(--bg-pane);color:var(--text-main);border:1px solid var(--border-color);border-bottom-left-radius:3px}.ai-insert-btn{display:inline-block;margin-top:8px;padding:4px 10px;font-size:0.76rem;font-weight:700;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-gold);border-radius:999px}.ai-quick-bar{display:flex;gap:6px;padding:6px 12px;background:var(--bg-subtle);border-top:1px solid var(--border-color);overflow-x:auto;flex-shrink:0}.ai-chip{font-size:0.78rem;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--bg-pane);color:var(--accent);white-space:nowrap}.ai-input-bar{display:flex;gap:8px;padding:10px 12px;background:var(--bg-pane);border-top:1px solid var(--border-color);flex-shrink:0}.ai-input-bar input{flex:1;min-width:0}
@@ -536,10 +556,6 @@ body.preaching-mode .scripture-pill {
   border-radius: 10px;
   background: #fdf8f4;
   accent-color: #7f1d1d;
-}
-.verse-action-bar {
-  bottom: 68px !important;
-  z-index: 945 !important;
 }
 
 /* Proportional Group Sizing */

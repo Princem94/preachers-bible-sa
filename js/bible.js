@@ -1,3 +1,4 @@
+import { bookmarkCurrentVerse } from "./explore.js";
 import { listAvailableAudioBibles, getPreferredAudioStableId, setPreferredAudioStableId, fetchYouVersionChapterAudio, isChapterAudioCached, saveChapterAudioOffline, removeChapterAudioOffline, resolvePlaybackSrc } from "./audio.js";
 import { FastCache } from "./fast-cache.js";
 import { LexiconService } from "./lexicon.js";
@@ -376,8 +377,16 @@ export function initBiblePane(state, onInsertVerse) {
       el.classList.toggle("selected", el.dataset.verse === state.selectedVerse);
     });
     if (state.selectedVerse) {
+      const barEl = $("verseActionBar");
+      if (barEl && barEl.parentElement !== document.body) document.body.appendChild(barEl);
       $("selectedVerseLabel").textContent = `${BOOK_METADATA[state.bookId].name} ${state.chapter}:${state.selectedVerse}`;
-      $("verseActionBar").classList.add("visible");
+      const bmBtn = $("btnBookmarkVerse");
+      if (bmBtn) {
+        const refNow = `${BOOK_METADATA[state.bookId].name} ${state.chapter}:${state.selectedVerse}`;
+        const savedList = JSON.parse(localStorage.getItem("preachers_bible_quotes_v1") || "[]");
+        bmBtn.classList.toggle("bookmarked", savedList.some(q => q.ref === refNow));
+      }
+      barEl.classList.add("visible");
       if (scroll) {
         const target = document.querySelector(`.verse-item[data-verse="${state.selectedVerse}"]`);
         if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -625,6 +634,15 @@ export function initBiblePane(state, onInsertVerse) {
     }
   };
 
+  if ($("btnBookmarkVerse")) {
+    $("btnBookmarkVerse").onclick = async () => {
+      if (!state.selectedVerse) return;
+      const verses = await BibleService.getChapter(state.bibleId, state.bookId, state.chapter);
+      const txt = verses[state.selectedVerse] || "";
+      bookmarkCurrentVerse(state, txt);
+      $("btnBookmarkVerse").classList.add("bookmarked");
+    };
+  }
   $("btnInsertRef").onclick = () => onInsertVerse(false);
     if ($("btnCloseVerseBar")) $("btnCloseVerseBar").onclick = () => selectVerse(null);
   initDraggableVerseBar();

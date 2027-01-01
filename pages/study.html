@@ -32,15 +32,19 @@
     <div class="bible-scroll" id="bibleScroll">
       <div id="bibleContent"></div>
       <div class="verse-action-bar" id="verseActionBar">
-    <div class="verse-bar-header" id="verseBarDragHandle">
-      <span id="selectedVerseLabel" style="font-weight:700; font-size:0.88rem; letter-spacing:0.2px;">John 3:16</span>
+    <div class="verse-bar-header" id="verseBarDragHandle" title="Drag to move">
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+        <span class="verse-grip" aria-hidden="true">⠿</span>
+        <span id="selectedVerseLabel" style="font-weight:700; font-size:0.88rem; letter-spacing:0.2px;">John 3:16</span>
+      </div>
       <button type="button" id="btnCloseVerseBar" aria-label="Close" title="Dismiss">✕</button>
     </div>
     <div class="verse-bar-actions">
-      <button type="button" id="btnVerseComm" title="Read Commentary on Verse">📜 Comm</button>
-      <button type="button" id="btnCrossRefs" title="Cross-References">🔗 Refs</button>
-      <button type="button" id="btnInsertRef">Insert Ref</button>
-      <button type="button" id="btnInsertFull" class="primary">Insert Verse</button>
+      <button type="button" id="btnVerseComm" aria-label="Commentary" title="Commentary">📜</button>
+      <button type="button" id="btnCrossRefs" aria-label="Cross-References" title="Cross-References">🔗</button>
+      <button type="button" id="btnBookmarkVerse" aria-label="Bookmark Verse" title="Save to Bookmarks">🔖</button>
+      <button type="button" id="btnInsertRef" aria-label="Insert Reference" title="Insert Reference">📎</button>
+      <button type="button" id="btnInsertFull" class="primary" aria-label="Insert Verse" title="Insert Verse Text">📥</button>
     </div>
   </div>
     </div>
