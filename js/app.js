@@ -65,6 +65,7 @@ async function navigate(page) {
   syncNavState();
 
   if ($("versePopover")) $("versePopover").classList.remove("visible");
+  if (page !== "study" && $("verseActionBar")) $("verseActionBar").classList.remove("visible");
   const html = await fetchPageHtml(page);
   const container = $("pageContainer");
   if (!container) return;

@@ -319,6 +319,7 @@ function wrapGreekTokens(textOrTokens) {
 
 export function initBiblePane(state, onInsertVerse) {
   const $ = (id) => document.getElementById(id);
+  document.querySelectorAll("body > #verseActionBar").forEach(el => el.remove());
   bindHebrewWordPopovers($("bibleContent"), (v, s) => selectVerse(v, s));
 
   function rebuildTranslationSelects() {
@@ -392,7 +393,8 @@ export function initBiblePane(state, onInsertVerse) {
         if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     } else {
-      $("verseActionBar").classList.remove("visible");
+      const b = document.getElementById("verseActionBar");
+      if (b) b.classList.remove("visible");
     }
   }
 
@@ -845,16 +847,31 @@ export function initBiblePane(state, onInsertVerse) {
 function initDraggableVerseBar() {
   const bar = document.getElementById("verseActionBar");
   const handle = document.getElementById("verseBarDragHandle") || bar;
+  const closeBtn = document.getElementById("btnCloseVerseBar");
   if (!bar || !handle || bar.dataset.dragInit === "1") return;
   bar.dataset.dragInit = "1";
 
-  // Prevent touches/clicks inside the pill from bubbling to #bibleScroll and dismissing it
-  bar.addEventListener("click", e => e.stopPropagation());
-  bar.addEventListener("pointerdown", e => e.stopPropagation());
+  const dismissBar = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    bar.classList.remove("visible");
+    document.querySelectorAll(".verse-item.selected").forEach(el => el.classList.remove("selected"));
+    const selV = document.getElementById("selVerse");
+    if (selV) selV.value = "";
+  };
+
+  if (closeBtn) {
+    closeBtn.style.pointerEvents = "auto";
+    closeBtn.style.touchAction = "manipulation";
+    closeBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+    closeBtn.addEventListener("click", dismissBar);
+  }
 
   let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
   handle.addEventListener("pointerdown", e => {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button, #btnCloseVerseBar")) return;
     e.preventDefault();
     e.stopPropagation();
     dragging = true;
