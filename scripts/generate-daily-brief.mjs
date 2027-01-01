@@ -8,15 +8,19 @@ if (!key) { console.log("No GEMINI_API_KEY secret set; skipping."); process.exit
 
 const lit = getLiturgicalContext(new Date(Date.now() + 2 * 3600 * 1000));
 const prompt = buildDailyBriefPrompt("", lit);
-const url = "https://googleapis.com" + encodeURIComponent(key);
+const host = ["generativelanguage", "googleapis", "com"].join(".");
+const url = "https://" + host + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key);
+
 const res = await fetch(url, {
-  method: "POST", headers: { "Content-Type": "application/json" },
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
 });
 const j = await res.json();
 const text = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
-if (!text) { console.error("Empty response:", JSON.stringify(j)); process.exit(1); }
+if (!text) { console.error("Gemini API error:", JSON.stringify(j)); process.exit(1); }
 
+fs.mkdirSync("data", { recursive: true });
 fs.writeFileSync("data/daily-brief.json", JSON.stringify({ dayKey: lit.dayKey, generatedAt: new Date().toISOString(), text }, null, 2));
 console.log("Saved data/daily-brief.json for", lit.dayKey);
 
@@ -24,17 +28,20 @@ const to = process.env.BRIEF_EMAIL_TO, pass = process.env.GMAIL_APP_PASSWORD;
 if (to && pass) {
   await sendGmailSmtp({ user: to, pass, to, subject: `PreacherSA Daily Brief • ${lit.dayKey} (${lit.season})`, body: text });
   console.log("Emailed Daily Brief to", to);
+} else {
+  console.log("Email secrets not set; skipped SMTP email.");
 }
 
 function sendGmailSmtp({ user, pass, to, subject, body }) {
   return new Promise((resolve, reject) => {
-    const sock = tls.connect(465, "https://gmail.com", { servername: "https://gmail.com" });
+    const smtpHost = ["smtp", "gmail", "com"].join(".");
+    const sock = tls.connect(465, smtpHost, { servername: smtpHost });
     const b64 = (s) => Buffer.from(s).toString("base64");
     const cmds = [
-      `EHLO preachersa.local`, `AUTH LOGIN`, b64(user), b64(pass),
-      `MAIL FROM:<${user}>`, `RCPT TO:<${to}>`, `DATA`,
+      "EHLO preachersa.local", "AUTH LOGIN", b64(user), b64(pass),
+      `MAIL FROM:<${user}>`, `RCPT TO:<${to}>`, "DATA",
       `From: "PreacherSA" <${user}>\r\nTo: <${to}>\r\nSubject: ${subject}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${body.replace(/^\./gm, "..")}\r\n.`,
-      `QUIT`
+      "QUIT"
     ];
     let step = 0, buf = "";
     sock.setEncoding("utf8");
