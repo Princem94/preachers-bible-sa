@@ -1,4 +1,4 @@
-const CACHE_NAME = "preachers-bible-sa-v1.7.0-1798781508356";
+const CACHE_NAME = "preachers-bible-sa-v1.9.1-1798783994785";
 
 const CORE_SHELL = [
   "./",
@@ -9,6 +9,9 @@ const CORE_SHELL = [
   './pages/quotes.html',
   './js/theology-ai.js',
   './js/liturgical.js',
+  './data/reading-plan-2027.json',
+  './js/yearplan.js',
+  './pages/yearplan.html',
   './js/explore.js',
   './data/theology-quotes.json',
   './data/lxx/ZEP.json',

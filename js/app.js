@@ -1,3 +1,4 @@
+import { renderYearPlanPage, initSixPmReadingReminder } from "./yearplan.js";
 import { bookmarkCurrentVerse, toggleAudioBibleBar, renderExplorePage } from "./explore.js";
 import { initVerseHighlighter } from "./highlights.js";
 import { initBibleAiDrawer } from "./ai-study.js";
@@ -25,7 +26,7 @@ const $ = (id) => document.getElementById(id);
 function syncNavState() {
   $("btnNavStudy").classList.toggle("active", state.currentPage === "study" && !state.compareMode);
   $("btnNavCompare").classList.toggle("active", state.currentPage === "study" && state.compareMode);
-  if ($("btnNavExplore")) $("btnNavExplore").classList.toggle("active", ["sermons","theology","quotes"].includes(state.currentPage));
+  if ($("btnNavExplore")) $("btnNavExplore").classList.toggle("active", ["sermons","theology","quotes","yearplan"].includes(state.currentPage));
   if ($("btnNavCommentary")) $("btnNavCommentary").classList.toggle("active", state.currentPage === "commentary");
 }
 
@@ -229,6 +230,9 @@ async function navigate(page) {
     };
   }
 
+  } else if (page === "yearplan") {
+    if ($("btnBackFromYearPlan")) $("btnBackFromYearPlan").onclick = () => handleNavClick("study");
+    await renderYearPlanPage(state, navigate);
   } else if (page === "theology" || page === "quotes") {
     if ($("btnBackFromTheology")) $("btnBackFromTheology").onclick = () => handleNavClick("study");
     if ($("btnBackFromQuotes")) $("btnBackFromQuotes").onclick = () => handleNavClick("study");
@@ -332,7 +336,7 @@ function handleNavClick(target) {
     navigate("commentary");
   } else if (target === "sermons") {
     navigate("sermons");
-  } else if (target === "theology" || target === "quotes") {
+  } else if (["theology","quotes","yearplan"].includes(target)) {
     navigate(target);
   }
 }
@@ -376,7 +380,7 @@ $("btnClosePopover").onclick = () => $("versePopover").classList.remove("visible
 
 loadSermons(state);
 const initHash = window.location.hash.replace("#", "");
-navigate(["sermons", "commentary"].includes(initHash) ? initHash : "study");
+navigate(["sermons", "commentary", "yearplan", "theology", "quotes"].includes(initHash) ? initHash : "study");
 
 let preachFontRem = 1.45;
 let timerTargetSec = 1800;

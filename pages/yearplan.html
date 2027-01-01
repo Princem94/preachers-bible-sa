@@ -1,0 +1,36 @@
+<div class="sermons-page" id="yearPlanPage" style="padding-bottom:84px;">
+  <div class="sermons-header">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button type="button" id="btnBackFromYearPlan" class="icon-mini">← Study</button>
+      <h2 style="font-size:1.1rem;color:var(--accent);">📅 2027 Year Plan</h2>
+    </div>
+    <span id="ypProgressBadge" class="badge">0 / 365</span>
+  </div>
+  <div id="ypSiblingNav" style="display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;">
+    <button type="button" class="icon-mini" data-yp-nav="sermons">📑 Sermons</button>
+    <button type="button" class="icon-mini" data-yp-nav="theology">🏛️ Theology</button>
+    <button type="button" class="icon-mini" data-yp-nav="quotes">🔖 Bookmarks</button>
+  </div>
+  <div id="ypUrgentBanner" style="display:none;margin-bottom:12px;padding:12px 14px;border-radius:10px;background:linear-gradient(135deg,#8b1e24,#581118);color:#fef3c7;border:1.5px solid var(--accent-gold);box-shadow:0 6px 18px rgba(0,0,0,0.28);">
+    <div style="font-weight:800;font-size:0.92rem;margin-bottom:4px;">⏰ Today's Scripture Reading Unchecked!</div>
+    <div id="ypUrgentText" style="font-size:0.82rem;margin-bottom:8px;opacity:0.95;"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" id="btnYpUrgentRead" class="primary" style="padding:5px 11px;font-size:0.78rem;">📖 Open Today's Passage</button>
+      <button type="button" id="btnYpUrgentTick" style="padding:5px 11px;font-size:0.78rem;background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.4);">✓ Mark Done</button>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+    <button type="button" id="btnYpPrevMonth" class="icon-mini">‹ Prev</button>
+    <strong id="ypMonthLabel" style="font-size:1rem;color:var(--accent);">January 2027</strong>
+    <button type="button" id="btnYpNextMonth" class="icon-mini">Next ›</button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:5px;font-size:0.69rem;margin-bottom:9px;">
+    <span style="padding:2px 8px;border-radius:999px;background:#dc2626;color:#fff;font-weight:700;">● High Feast</span>
+    <span style="padding:2px 8px;border-radius:999px;background:#ea580c;color:#fff;font-weight:700;">● Lent / Advent</span>
+    <span style="padding:2px 8px;border-radius:999px;background:#f59e0b;color:#1f1600;font-weight:700;">● Lord's Day</span>
+    <span style="padding:2px 8px;border-radius:999px;background:#0d9488;color:#fff;font-weight:700;">● Completed</span>
+    <span style="padding:2px 8px;border-radius:999px;background:#1e3a8a;color:#fff;font-weight:700;">● Ordinary</span>
+  </div>
+  <div id="ypCalendarGrid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:14px;"></div>
+  <div id="ypDayDetail" style="padding:14px;border-radius:10px;border:1.5px solid var(--accent-gold);background:var(--bg-pane);"></div>
+</div>
