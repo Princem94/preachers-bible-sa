@@ -11,6 +11,20 @@
     <button type="button" class="icon-mini" data-yp-nav="theology">🏛️ Theology</button>
     <button type="button" class="icon-mini" data-yp-nav="quotes">🔖 Bookmarks</button>
   </div>
+  <div id="ypStatsBar" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+    <div style="padding:7px 8px;border-radius:8px;background:var(--bg-subtle);border:1px solid var(--border-color);text-align:center;">
+      <div style="font-size:0.68rem;opacity:0.75;">Reading Streak</div>
+      <strong id="ypStatStreak" style="font-size:0.92rem;color:var(--accent-gold);">🔥 0d</strong>
+    </div>
+    <div style="padding:7px 8px;border-radius:8px;background:var(--bg-subtle);border:1px solid var(--border-color);text-align:center;">
+      <div style="font-size:0.68rem;opacity:0.75;">This Month</div>
+      <strong id="ypStatMonth" style="font-size:0.92rem;color:var(--accent);">0 / 31</strong>
+    </div>
+    <div style="padding:7px 8px;border-radius:8px;background:var(--bg-subtle);border:1px solid var(--border-color);text-align:center;">
+      <div style="font-size:0.68rem;opacity:0.75;">Annual Goal</div>
+      <strong id="ypStatYear" style="font-size:0.92rem;color:#0d9488;">0%</strong>
+    </div>
+  </div>
   <div id="ypUrgentBanner" style="display:none;margin-bottom:12px;padding:12px 14px;border-radius:10px;background:linear-gradient(135deg,#8b1e24,#581118);color:#fef3c7;border:1.5px solid var(--accent-gold);box-shadow:0 6px 18px rgba(0,0,0,0.28);">
     <div style="font-weight:800;font-size:0.92rem;margin-bottom:4px;">⏰ Today's Scripture Reading Unchecked!</div>
     <div id="ypUrgentText" style="font-size:0.82rem;margin-bottom:8px;opacity:0.95;"></div>
@@ -23,7 +37,7 @@
   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
     <button type="button" id="btnYpPrevMonth" class="icon-mini">‹ Prev</button>
     <strong id="ypMonthLabel" style="font-size:1rem;color:var(--accent);">January 2027</strong>
-    <button type="button" id="btnYpNextMonth" class="icon-mini">Next ›</button>
+    <div style="display:flex;gap:5px;"><button type="button" id="btnYpToday" class="icon-mini">📍 Today</button><button type="button" id="btnYpNextMonth" class="icon-mini">Next ›</button></div>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:5px;font-size:0.69rem;margin-bottom:9px;">
     <span style="padding:2px 8px;border-radius:999px;background:#dc2626;color:#fff;font-weight:700;">● High Feast</span>
@@ -34,4 +48,8 @@
   </div>
   <div id="ypCalendarGrid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:14px;"></div>
   <div id="ypDayDetail" style="padding:14px;border-radius:10px;border:1.5px solid var(--accent-gold);background:var(--bg-pane);"></div>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+    <button type="button" id="btnYpExportMd" class="icon-mini" style="flex:1;padding:8px;">📄 Export Month (.md)</button>
+    <button type="button" id="btnYpPrint" class="icon-mini" style="flex:1;padding:8px;">🖨️ Print / Save PDF</button>
+  </div>
 </div>

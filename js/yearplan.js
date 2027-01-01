@@ -16,6 +16,42 @@ function getSaReformedEvent(dateStr) {
   return { season: lit.season, observance: lit.observance, tone };
 }
 
+
+function calcYearPlanStats(done, todayStr, viewMonth) {
+  const keys = Object.keys(done).filter(k => done[k]?.ot && done[k]?.nt).sort();
+  let streak = 0;
+  const cursor = new Date(todayStr + "T12:00:00Z");
+  if (!done[todayStr]?.ot || !done[todayStr]?.nt) cursor.setUTCDate(cursor.getUTCDate() - 1);
+  while (true) {
+    const k = cursor.toISOString().slice(0, 10);
+    if (done[k]?.ot && done[k]?.nt) { streak++; cursor.setUTCDate(cursor.getUTCDate() - 1); }
+    else break;
+  }
+  const moPrefix = `2027-${String(viewMonth + 1).padStart(2, "0")}-`;
+  const daysInMo = new Date(2027, viewMonth + 1, 0).getDate();
+  const moDone = keys.filter(k => k.startsWith(moPrefix)).length;
+  return { streak, moDone, daysInMo, totalDone: keys.length, pct: Math.round((keys.length / 365) * 100) };
+}
+function exportMonthSchedule(plan, viewMonth, asPrint = false) {
+  const moName = MONTHS[viewMonth], moPrefix = `2027-${String(viewMonth + 1).padStart(2, "0")}-`;
+  const rows = Object.entries(plan).filter(([k]) => k.startsWith(moPrefix)).map(([k, p]) => {
+    const ev = getSaReformedEvent(k), st = getDone()[k] || {};
+    return { date: k, ot: p.ot, nt: p.nt, event: ev.observance, done: Boolean(st.ot && st.nt) };
+  });
+  if (!asPrint) {
+    const md = `# PreacherSA ${moName} 2027 Reading Plan\n\n` + rows.map(r => `- [${r.done ? "x" : " "}] **${r.date}**: ${r.ot} & ${r.nt} _(${r.event})_`).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+    a.download = `preachersa-${moName.toLowerCase()}-2027.md`;
+    a.click();
+    return;
+  }
+  const w = window.open("", "_blank");
+  if (!w) return alert("Allow pop-ups to open the printable schedule.");
+  w.document.write(`<html><head><title>${moName} 2027 Reading Plan</title><style>body{font-family:Georgia,serif;padding:24px;color:#1f1600;}h1{border-bottom:2px solid #8b6f4e;padding-bottom:6px;}table{width:100%;border-collapse:collapse;font-size:13px;}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;}th{background:#f5efe6;}</style></head><body><h1>PreacherSA — ${moName} 2027 Bible & Reformed Church Year Plan</h1><table><tr><th>Done</th><th>Date</th><th>OT Reading</th><th>NT / Psalms</th><th>Church Year</th></tr>${rows.map(r => `<tr><td>${r.done ? "☑" : "☐"}</td><td><strong>${r.date}</strong></td><td>${r.ot}</td><td>${r.nt}</td><td>${r.event}</td></tr>`).join("")}</table><script>window.onload=()=>window.print();</script></body></html>`);
+  w.document.close();
+}
+
 export async function renderYearPlanPage(state, navigateFn) {
   const plan = await loadPlan(), now = new Date();
   const mmdd = now.toISOString().slice(5, 10) === "02-29" ? "02-28" : now.toISOString().slice(5, 10);
@@ -24,8 +60,11 @@ export async function renderYearPlanPage(state, navigateFn) {
 
   const draw = () => {
     const done = getDone();
-    const totalDone = Object.values(done).filter(v => v && v.ot && v.nt).length;
-    if (document.getElementById("ypProgressBadge")) document.getElementById("ypProgressBadge").textContent = `${totalDone} / 365 Days`;
+    const stSummary = calcYearPlanStats(done, todayStr, viewMonth);
+    if (document.getElementById("ypProgressBadge")) document.getElementById("ypProgressBadge").textContent = `${stSummary.totalDone} / 365 Days`;
+    if (document.getElementById("ypStatStreak")) document.getElementById("ypStatStreak").textContent = `🔥 ${stSummary.streak}d`;
+    if (document.getElementById("ypStatMonth")) document.getElementById("ypStatMonth").textContent = `${stSummary.moDone} / ${stSummary.daysInMo}`;
+    if (document.getElementById("ypStatYear")) document.getElementById("ypStatYear").textContent = `${stSummary.pct}%`;
 
     const tDone = done[todayStr] || {}, tPlan = plan[todayStr];
     const banner = document.getElementById("ypUrgentBanner");
@@ -34,17 +73,20 @@ export async function renderYearPlanPage(state, navigateFn) {
       document.getElementById("ypUrgentText").textContent = `${todayStr}: ${tPlan.ot} & ${tPlan.nt} — ${!tDone.ot && !tDone.nt ? "Both readings pending" : !tDone.ot ? "OT reading pending" : "NT/Psalm reading pending"}`;
       const selUrg = document.getElementById("selYpUrgentPassage");
       if (selUrg) {
-        selUrg.innerHTML = `<option value="ot">${tPlan.ot} ${tDone.ot ? "✓" : ""}</option><option value="nt">${tPlan.nt} ${tDone.nt ? "✓" : ""}</option>`;
+        selUrg.innerHTML = `<option value="ot">${tPlan.ot}${tDone.ot ? " ✓" : ""}</option><option value="nt">${tPlan.nt}${tDone.nt ? " ✓" : ""}</option>`;
         if (tDone.ot && !tDone.nt) selUrg.value = "nt";
       }
-      document.getElementById("btnYpUrgentRead").onclick = async () => {
-        const pick = selUrg?.value === "nt" ? "nt" : "ot";
-        state.bookId = pick === "ot" ? tPlan.otBook : tPlan.ntBook;
-        state.chapter = pick === "ot" ? tPlan.otCh : tPlan.ntCh;
-        state.selectedVerse = null;
-        state.compareMode = false;
-        await navigateFn("study");
-      };
+      const openBtn = document.getElementById("btnYpUrgentRead");
+      if (openBtn) {
+        openBtn.onclick = async () => {
+          const pick = document.getElementById("selYpUrgentPassage")?.value === "nt" ? "nt" : "ot";
+          state.bookId = pick === "ot" ? tPlan.otBook : tPlan.ntBook;
+          state.chapter = Number(pick === "ot" ? tPlan.otCh : tPlan.ntCh) || 1;
+          state.selectedVerse = null;
+          state.compareMode = false;
+          await navigateFn("study");
+        };
+      }
       document.getElementById("btnYpUrgentTick").onclick = () => { const cur = getDone(); cur[todayStr] = { ot: true, nt: true }; saveDone(cur); draw(); };
     } else if (banner) banner.style.display = "none";
 
@@ -101,6 +143,9 @@ export async function renderYearPlanPage(state, navigateFn) {
     document.getElementById("btnYpCommNt").onclick = async () => { state.bookId = p.ntBook; state.chapter = p.ntCh; state.selectedVerse = null; await navigateFn("commentary"); };
   };
   document.querySelectorAll("[data-yp-nav]").forEach(b => b.onclick = () => navigateFn(b.dataset.ypNav));
+  document.getElementById("btnYpToday").onclick = () => { viewMonth = Number(todayStr.slice(5, 7)) - 1; selectedDay = todayStr; draw(); };
+  document.getElementById("btnYpExportMd").onclick = () => exportMonthSchedule(plan, viewMonth, false);
+  document.getElementById("btnYpPrint").onclick = () => exportMonthSchedule(plan, viewMonth, true);
   document.getElementById("btnYpPrevMonth").onclick = () => { viewMonth = (viewMonth + 11) % 12; draw(); };
   document.getElementById("btnYpNextMonth").onclick = () => { viewMonth = (viewMonth + 1) % 12; draw(); };
   draw();

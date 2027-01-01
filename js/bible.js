@@ -567,6 +567,17 @@ export function initBiblePane(state, onInsertVerse) {
   if ($("btnPrevChapter")) $("btnPrevChapter").onclick = () => stepChapter(-1);
   if ($("btnNextChapter")) $("btnNextChapter").onclick = () => stepChapter(1);
 
+  let touchStartX = 0, touchStartY = 0;
+  const scrollEl = $("bibleContent");
+  if (scrollEl) {
+    scrollEl.addEventListener("touchstart", e => { touchStartX = e.changedTouches[0].clientX; touchStartY = e.changedTouches[0].clientY; }, { passive: true });
+    scrollEl.addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].clientX - touchStartX, dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.8) stepChapter(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
+
   $("selBook").onchange = e => { state.bookId = e.target.value; state.chapter = 1; populateChapters(); syncBookCommentators(); renderBible(); if (commDrawerOpen) renderCommentaryDrawer(null); };
   $("selChapter").onchange = e => { state.chapter = Number(e.target.value); renderBible(); if (commDrawerOpen) renderCommentaryDrawer(null); };
   $("selVerse").onchange = e => { selectVerse(e.target.value, true); };
