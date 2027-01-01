@@ -9,7 +9,7 @@ if (!key) { console.log("No GEMINI_API_KEY secret set; skipping."); process.exit
 const lit = getLiturgicalContext(new Date(Date.now() + 2 * 3600 * 1000));
 const prompt = buildDailyBriefPrompt("", lit);
 const host = ["generativelanguage", "googleapis", "com"].join(".");
-const url = "https://" + host + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key);
+const url = "https://" + host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(key);
 
 const res = await fetch(url, {
   method: "POST",
