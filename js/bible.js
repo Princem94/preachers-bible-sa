@@ -542,6 +542,31 @@ export function initBiblePane(state, onInsertVerse) {
   if ($("selCommentary")) $("selCommentary").onchange = e => { state.commentaryId = e.target.value; saveLastPassage(); renderCommentaryDrawer(state.selectedVerse); };
   if ($("btnVerseComm")) $("btnVerseComm").onclick = () => setCommDrawer(true, state.selectedVerse);
 
+  
+  function stepChapter(delta) {
+    const idx = BIBLE_BOOKS.findIndex(b => b.id === state.bookId);
+    const total = BOOK_METADATA[state.bookId]?.chapters || 1;
+    let nextCh = state.chapter + delta;
+    if (nextCh < 1) {
+      const prevIdx = (idx - 1 + BIBLE_BOOKS.length) % BIBLE_BOOKS.length;
+      state.bookId = BIBLE_BOOKS[prevIdx].id;
+      state.chapter = BOOK_METADATA[state.bookId]?.chapters || 1;
+    } else if (nextCh > total) {
+      const nextIdx = (idx + 1) % BIBLE_BOOKS.length;
+      state.bookId = BIBLE_BOOKS[nextIdx].id;
+      state.chapter = 1;
+    } else {
+      state.chapter = nextCh;
+    }
+    if ($("selBook")) $("selBook").value = state.bookId;
+    populateChapters();
+    syncBookCommentators();
+    renderBible();
+    if (commDrawerOpen) renderCommentaryDrawer(null);
+  }
+  if ($("btnPrevChapter")) $("btnPrevChapter").onclick = () => stepChapter(-1);
+  if ($("btnNextChapter")) $("btnNextChapter").onclick = () => stepChapter(1);
+
   $("selBook").onchange = e => { state.bookId = e.target.value; state.chapter = 1; populateChapters(); syncBookCommentators(); renderBible(); if (commDrawerOpen) renderCommentaryDrawer(null); };
   $("selChapter").onchange = e => { state.chapter = Number(e.target.value); renderBible(); if (commDrawerOpen) renderCommentaryDrawer(null); };
   $("selVerse").onchange = e => { selectVerse(e.target.value, true); };

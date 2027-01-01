@@ -1,7 +1,48 @@
+import { getLiturgicalContext, getBriefingDayKey } from "./liturgical.js";
 import { callGeminiCascade, buildDailyBriefPrompt } from "./theology-ai.js";
 import { getCommentatorsForBook, CommentaryService } from "./commentary.js";
 import { BOOK_METADATA } from "./config.js";
 import { searchTheologyBooks } from "./theology-rag.js";
+
+let activeUtterance = null;
+function toggleSpeakText(text, btn) {
+  if (!("speechSynthesis" in window)) return alert("Voice playback not supported on this browser.");
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    document.querySelectorAll(".ai-speak-btn").forEach(b => b.textContent = "🔊 Listen");
+    if (activeUtterance === btn) { activeUtterance = null; return; }
+  }
+  const clean = text.replace(/\*\*|###|\[[^\]]+\]/g, "").replace(/\s+/g, " ").trim();
+  const u = new SpeechSynthesisUtterance(clean);
+  u.rate = 0.96;
+  u.onend = u.onerror = () => { btn.textContent = "🔊 Listen"; activeUtterance = null; };
+  activeUtterance = btn;
+  btn.textContent = "⏹ Stop";
+  window.speechSynthesis.speak(u);
+}
+async function startQuoteLoader(targetEl, stepsText) {
+  let pool = [
+    { author: "John Calvin", title: "Institutes", text: "True wisdom consists in two things: knowledge of God and knowledge of ourselves." },
+    { author: "Augustine", title: "Confessions", text: "Thou hast made us for Thyself, O Lord, and our heart is restless until it finds its rest in Thee." },
+    { author: "John Owen", title: "Mortification of Sin", text: "Be killing sin or it will be killing you." },
+    { author: "Charles Spurgeon", title: "Morning & Evening", text: "There is no attribute of God more comforting to His children than Divine Sovereignty." }
+  ];
+  try {
+    const res = await fetch("./data/theology-quotes.json");
+    if (res.ok) { const d = await res.json(); if (Array.isArray(d) && d.length) pool = d; }
+  } catch {}
+  let idx = Math.floor(Math.random() * pool.length);
+  const draw = () => {
+    const q = pool[idx % pool.length]; idx++;
+    targetEl.innerHTML = `<div class="ai-thinking"><span class="ai-spinner"></span><span>Consulting Reformed library...</span></div>
+      <div style="margin-top:8px;padding:8px 10px;border-left:2.5px solid var(--accent-gold);background:rgba(185,163,139,0.09);border-radius:6px;font-size:0.83rem;font-style:italic;">
+        “${q.text}” <div style="font-style:normal;font-weight:700;color:var(--accent-gold);margin-top:3px;font-size:0.75rem;">— ${q.author} (${q.title})</div>
+      </div>
+      <details style="margin-top:6px;font-size:0.75rem;opacity:0.82;"><summary style="cursor:pointer;">🧠 Thinking & Retrieval Trace</summary><div style="margin-top:4px;white-space:pre-line;">${stepsText}</div></details>`;
+  };
+  draw();
+  return setInterval(draw, 3800);
+}
 
 const GEMINI_KEY_STORAGE = "preachers_bible_gemini_key";
 let chatHistory = [], aiScope = "All";
@@ -56,6 +97,9 @@ export function initBibleAiDrawer(state, getEditorFn) {
         ed.dispatchEvent(new Event("input", { bubbles: true })); drawer.classList.remove("open");
       };
       wrap.appendChild(ins);
+      const spk = document.createElement("button"); spk.type = "button"; spk.className = "ai-insert-btn ai-speak-btn"; spk.style.marginLeft = "6px"; spk.textContent = "🔊 Listen";
+      spk.onclick = () => toggleSpeakText(body.textContent, spk);
+      wrap.appendChild(spk);
       const refNow = getRef(), sugBox = document.createElement("div");
       sugBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-color);";
       [
@@ -88,15 +132,17 @@ export function initBibleAiDrawer(state, getEditorFn) {
     return snippets.length ? `\n\nRetrieved Library & Commentary Context (Scope: ${aiScope}):\n` + snippets.join("\n") : "";
   }
 
-  async function askGemini(promptText, displayLabel = null) {
+  async function askGemini(promptText, displayLabel = null, saveBriefKey = null) {
     const q = (promptText || input.value).trim(); if (!q) return;
     const apiKey = getGeminiKey(false); if (!apiKey) return appendMsg("⚠️ Tap '🔑 Key' above to paste your Gemini API key.", "bot");
     input.value = ""; appendMsg(displayLabel || q, "user"); chatHistory.push({ role: "user", parts: [{ text: q }] }); btnSend.disabled = true;
-    const loadingEl = appendMsg("", "bot", false); loadingEl.innerHTML = '<span class="ai-thinking"><span class="ai-spinner"></span><span>Searching library & analyzing...</span></span>';
+    const loadingEl = appendMsg("", "bot", false);
+    const trace = `• Scope: ${aiScope}\n• Searching 151 Reformed books, commentaries & Scripture\n• Synthesizing comparative citations...`;
+    const quoteTimer = await startQuoteLoader(loadingEl, trace);
     const ctx = await buildStudyContext(q);
     const sys = `You are a Logos-style Reformed Study Assistant inside Preacher's Bible SA (open passage: ${getRef()}, search scope: ${aiScope}). RULES: 1) Do NOT recite the full Bible passage. 2) Cite retrieved theology books strictly as [Author, Work, Page] and Scripture as Book Chapter:Verse. 3) Provide critical comparative theological analysis—highlight agreements, distinct emphases, and nuances between authors rather than superficial summaries.${ctx}`;
-    try { const reply = await callGeminiCascade(sys, chatHistory, apiKey); chatHistory.push({ role: "model", parts: [{ text: reply }] }); loadingEl.parentElement.remove(); appendMsg(reply, "bot", true); }
-    catch (err) { chatHistory.pop(); loadingEl.textContent = "⚠️ " + err.message; } finally { btnSend.disabled = false; input.focus(); }
+    try { const reply = await callGeminiCascade(sys, chatHistory, apiKey); chatHistory.push({ role: "model", parts: [{ text: reply }] }); if (saveBriefKey) { try { localStorage.setItem(saveBriefKey, reply); } catch {} } clearInterval(quoteTimer); loadingEl.parentElement.remove(); appendMsg(reply, "bot", true); }
+    catch (err) { chatHistory.pop(); clearInterval(quoteTimer); loadingEl.textContent = "⚠️ " + err.message; } finally { btnSend.disabled = false; input.focus(); }
   }
 
   btnOpen.onclick = () => { drawer.classList.add("open"); if (btnExplainCur) btnExplainCur.textContent = "📜 Explain " + getRef(); setTimeout(() => input.focus(), 100); };
@@ -109,7 +155,21 @@ export function initBibleAiDrawer(state, getEditorFn) {
     if (!btnFindVerse.parentElement?.querySelector(".btn-daily-brief")) {
       const briefBtn = document.createElement("button"); briefBtn.type = "button"; briefBtn.className = "ai-chip btn-daily-brief"; briefBtn.textContent = "📰 Daily Brief";
       btnFindVerse.parentElement?.appendChild(briefBtn);
-      briefBtn.onclick = async () => askGemini(buildDailyBriefPrompt(await buildStudyContext("justification providence Christ")), "📰 Daily Reformed Briefing (200 words)");
+      briefBtn.onclick = async () => {
+        const lit = getLiturgicalContext(), cacheKey = "preachersa_daily_brief_v2_" + lit.dayKey;
+        const label = `📰 Daily Brief • ${lit.season} (${lit.reading.ot}; ${lit.reading.nt})`;
+        let cached = localStorage.getItem(cacheKey);
+        if (!cached) {
+          try {
+            const pre = await fetch("./data/daily-brief.json?v=" + lit.dayKey).then(r => r.ok ? r.json() : null);
+            if (pre && pre.dayKey === lit.dayKey && pre.text) { cached = pre.text; localStorage.setItem(cacheKey, cached); }
+          } catch {}
+        }
+        if (cached) { appendMsg(label, "user"); appendMsg(cached, "bot", true); return; }
+        const hits = await searchTheologyBooks({ query: `${lit.season} ${lit.observance} ${lit.reading.ot} ${lit.reading.nt} ${lit.reading.theme}`, bookName: lit.reading.nt.split(" ")[0], maxChunks: 6 });
+        const litCtx = hits.length ? "\n\nRetrieved Library Context:\n" + hits.map(h => `[${h.meta.author}, "${h.meta.title}", p. ${h.chunk.page}]: ${h.chunk.text}`).join("\n") : "";
+        await askGemini(buildDailyBriefPrompt(litCtx, lit), label, cacheKey);
+      };
     }
     btnFindVerse.onclick = () => { input.value = "Where in the Bible does it say "; input.focus(); };
   }

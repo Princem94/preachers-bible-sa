@@ -1,0 +1,24 @@
+name: Daily Reformed Brief (04:00 SAST)
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate-brief:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node scripts/generate-daily-brief.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - run: |
+          git config user.name "PreacherSA Bot"
+          git config user.email "bot@https://github.com"
+          git add data/daily-brief.json
+          git diff --staged --quiet || git commit -m "chore: daily 04:00 SAST Reformed brief"
+          git push

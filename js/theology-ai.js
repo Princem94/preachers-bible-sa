@@ -102,7 +102,8 @@ export async function harvestEraQuotes(era) {
   const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
   if (Array.isArray(parsed)) localStorage.setItem("preachers_ai_theology_v1", JSON.stringify([...parsed, ...getAiTheologyDocs()]));
 }
-export function buildDailyBriefPrompt(ctx) {
+export function buildDailyBriefPrompt(ctx, lit) {
   const d = new Date().toLocaleDateString("en-ZA", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-  return "Write a crisp 200-word Daily Reformed Theological & Pastoral Briefing for today (" + d + "). Address a timely doctrinal question tied to the church calendar and expound a key Scripture passage using our commentaries, bookmarks, and strictly: " + WL + "." + ctx;
+  const cal = lit ? `Season: ${lit.season} (${lit.observance}). Scheduled 2027 Daily Readings: ${lit.reading.ot} & ${lit.reading.nt} (Theme: ${lit.reading.theme}).` : "";
+  return `Write a rich, cohesive 350-word Daily Reformed Theological & Pastoral Briefing for ${d}. ${cal} RULES: 1) Base your Scripture exposition strictly on today's liturgical season and scheduled daily readings above—do NOT depend on any open UI tab. 2) Synthesize insights from our offline Reformed theology books, commentaries, and Scripture with exact [Author, Work, Page] or [Commentator, Passage] citations, plus trusted Reformed anchors (${WL}). 3) End with a brief pastoral application for prayer and preaching today.${ctx}`;
 }
