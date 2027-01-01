@@ -7,7 +7,8 @@ let planCache = null;
 async function loadPlan() { if (!planCache) planCache = await fetch("./data/reading-plan-2027.json").then(r => r.json()); return planCache; }
 
 function getSaReformedEvent(dateStr) {
-  const [y, m, d] = dateStr.split("-").map(Number);
+  const [, m, d] = dateStr.split("-").map(Number);
+  const y = new Date().getFullYear();
   const lit = getLiturgicalContext(new Date(y, m - 1, d, 12));
   const isPenitential = /Lent|Advent/i.test(lit.season);
   const isFeast = (m === 1 && (d === 1 || d === 6)) || (m === 10 && d === 31) || (m === 12 && d === 25) || /Resurrection Sunday|Ascension of Christ|Pentecost Sunday|Trinity Sunday/i.test(lit.season + " " + lit.observance);
@@ -17,7 +18,8 @@ function getSaReformedEvent(dateStr) {
 
 export async function renderYearPlanPage(state, navigateFn) {
   const plan = await loadPlan(), now = new Date();
-  const todayStr = now.getFullYear() === 2027 ? now.toISOString().slice(0, 10) : "2027-01-01";
+  const mmdd = now.toISOString().slice(5, 10) === "02-29" ? "02-28" : now.toISOString().slice(5, 10);
+  const todayStr = "2027-" + mmdd;
   let viewMonth = Number(todayStr.slice(5, 7)) - 1, selectedDay = todayStr;
 
   const draw = () => {
@@ -108,7 +110,8 @@ export function initSixPmReadingReminder(navigateFn) {
   const check = async () => {
     const now = new Date();
     if (now.getHours() < 18) return;
-    const todayStr = now.getFullYear() === 2027 ? now.toISOString().slice(0, 10) : "2027-01-01";
+    const mmdd = now.toISOString().slice(5, 10) === "02-29" ? "02-28" : now.toISOString().slice(5, 10);
+  const todayStr = "2027-" + mmdd;
     if (localStorage.getItem(REMIND_KEY) === todayStr) return;
     const st = getDone()[todayStr] || {};
     if (st.ot && st.nt) return;

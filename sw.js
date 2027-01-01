@@ -1,4 +1,4 @@
-const CACHE_NAME = "preachers-bible-sa-v1.9.2-1798785204477";
+const CACHE_NAME = "preachers-bible-sa-v2.0.0-1798786512857";
 
 const CORE_SHELL = [
   "./",
